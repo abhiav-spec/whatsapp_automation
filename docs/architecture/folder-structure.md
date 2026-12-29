@@ -833,8 +833,9 @@ whatsapp-marketing/
 │   │   └── postgresql.conf
 │   ├── oracle/
 │   │   └── server-setup.md                                     # Firewall, SSH and Docker
-│   └── monitoring/
-│       └── uptime-check.md
+│   ├── monitoring/
+│   │   └── uptime-check.md
+│   └── check_env.py                                            # Checks settings files in CI and on the server
 ├── scripts/
 │   ├── setup.sh                                                # First-time setup
 │   ├── dev.sh                                                  # Start everything on your computer
@@ -873,9 +874,11 @@ whatsapp-marketing/
 │   ├── sample-contacts.xlsx
 │   └── webhook-samples/
 ├── .github/
-│   └── workflows/
-│       ├── ci.yml                                              # Checks and tests on every change
-│       └── release.yml                                         # Build images, including Arm
+│   ├── workflows/
+│   │   ├── ci.yml                                              # Checks and tests on every change
+│   │   └── package.yml                                         # Builds the files to deploy
+│   ├── CODEOWNERS                                              # Who reviews what
+│   └── pull_request_template.md
 ├── docker-compose.yml                                          # Services for every environment
 ├── docker-compose.dev.yml                                      # Extra settings for your computer
 ├── docker-compose.prod.yml                                     # Extra settings for the server
@@ -884,6 +887,7 @@ whatsapp-marketing/
 ├── Makefile                                                    # Short commands
 ├── .env.example                                                # Setting names only
 ├── .gitignore                                                  # Keeps secrets and customer files out
+├── CONTRIBUTING.md                                             # Branches, commits and checks
 └── README.md
 ```
 

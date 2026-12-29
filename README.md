@@ -17,4 +17,4 @@ Sends approved marketing messages to customers who gave consent, replies to them
 
 Start with [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md). It lists every module and the steps to build one API.
 
-Never commit `.env` files, access tokens or customer lists.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before making a change. Never commit `.env` files, access tokens or customer lists.

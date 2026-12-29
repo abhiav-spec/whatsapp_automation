@@ -1,0 +1,8 @@
+# Who must review what. The last matching line wins.
+*                    @abhiav-spec
+
+# These can take the live system down or leak a credential.
+/.github/            @abhiav-spec
+/infrastructure/     @abhiav-spec
+.env.example         @abhiav-spec
+/apps/api/src/core/  @abhiav-spec
