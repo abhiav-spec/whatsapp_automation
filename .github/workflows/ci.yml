@@ -1,16 +1,82 @@
+# Checks every pull request, and main after each merge.
 name: CI
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+
 permissions:
   contents: read
+
+# A second push to a branch cancels the run still in flight.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  structure:
+  backend:
+    name: Backend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Check that Python files have no syntax errors
-        run: python3 -m compileall -q apps/api
-      - name: Check that no secret files were committed
-        run: "! git ls-files | grep -E '(^|/)\\.env($|\\.)' | grep -v '\\.env\\.example$'"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the backend
+        run: pip install ./apps/api ruff==0.8.4 pytest==8.3.4
+      - name: Lint
+        run: ruff check apps/api
+      - name: Tests
+        working-directory: apps/api
+        run: |
+          if find tests -name 'test_*.py' | grep -q .; then
+            pytest
+          else
+            echo "::notice::No backend tests yet. They are added after the auth module."
+          fi
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install and build both portals
+        run: |
+          if grep -q '"build"' apps/*/package.json; then
+            npm ci
+            npm run build --workspaces --if-present
+          else
+            echo "::notice::The portals have no build step yet."
+          fi
+
+  config:
+    name: Config
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every .env.example file
+        run: git ls-files '*.env.example' | xargs python3 infrastructure/check_env.py --lint
+      - name: Check that no .env file was committed
+        run: |
+          found=$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$' || true)
+          if [ -n "$found" ]; then
+            echo "::error::These files must not be in Git: $found"
+            exit 1
+          fi
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history, not only the latest commit
+      - name: Scan every commit with gitleaks
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 git /repo --redact --no-banner

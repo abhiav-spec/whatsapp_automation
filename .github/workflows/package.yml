@@ -1,0 +1,58 @@
+# Builds the exact files that will later be deployed. Nothing is deployed from here.
+name: Package
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build the portals
+        run: |
+          if grep -q '"build"' apps/*/package.json; then
+            npm ci
+            npm run build --workspaces --if-present
+          fi
+      - name: Assemble
+        run: |
+          mkdir -p build/apps
+          rsync -a --exclude __pycache__ --exclude .venv --exclude tests apps/api build/apps/
+          for portal in admin-portal staff-portal; do
+            if [ -d "apps/$portal/dist" ]; then
+              mkdir -p "build/apps/$portal"
+              cp -r "apps/$portal/dist" "build/apps/$portal/"
+            fi
+          done
+          cp -r infrastructure scripts docker-compose.yml docker-compose.prod.yml .env.example build/
+          {
+            echo "commit=$COMMIT"
+            echo "ref=$GITHUB_REF"
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > build/BUILD_INFO
+          tar -czf "build-$COMMIT.tar.gz" -C build .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ env.COMMIT }}
+          path: build-${{ env.COMMIT }}.tar.gz
+          retention-days: 14
+          if-no-files-found: error
