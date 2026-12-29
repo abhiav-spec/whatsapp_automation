@@ -23,17 +23,22 @@ Example: an admin creates a staff account with `POST /users`.
 
 ```text
 apps/api/src/modules/users/
-├── router.py                      # 1. Address, and who may use it
+├── router.py                       # 1. Address, and who may use it
 ├── validations/
-│   └── create_user_validation.py  # 2. Name and email are correct
+│   └── create_user_validation.py   # 2. Name and email are correct
 ├── controllers/
-│   └── create_user_controller.py  # 3. Read the request, call the service
+│   └── create_user_controller.py   # 3. Read the request, call the service
 ├── services/
-│   └── create_user_service.py     # 4. Rules: email not used, make password
+│   └── create_user_service.py      # 4. Rules: email not used, make password
 ├── repositories/
-│   └── create_user_repository.py  # 5. Save with SQLAlchemy
-└── dto/
-    └── create_user_dto.py         # 6. Answer without the password hash
+│   └── create_user_repository.py   # 5. Save with SQLAlchemy
+├── dto/
+│   └── create_user_dto.py          # 6. Answer without the password hash
+├── constants/                      # Fixed values, when needed
+├── events/                         # Queue and webhook handlers, when needed
+├── jobs/                           # Background tasks, when needed
+└── utils/
+    └── temporary_password_util.py  # Helper used by the service
 ```
 
 The request always moves in this order:
@@ -69,7 +74,7 @@ Steps for every new API:
 - Only `shared/whatsapp` calls Meta, and only `shared/queue` uses RabbitMQ.
 - Fixed addresses such as `/contacts/export` go above `/contacts/{id}` in the router, or FastAPI reads "export" as an ID.
 - Workers call the same services as the API, so rules are written once.
-- `constants`, `events`, `jobs` and `utils` are created only when a module needs them.
+- Every module has its own complete set of folders. Nothing in `auth/dto` is shared with `users/dto`. A folder with no files yet is empty until the module needs it.
 - An API that takes no input beyond its address has no validation file, and one that returns a file or nothing has no DTO file.
 
 ## 3. Project overview
@@ -247,6 +252,8 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── get_current_user_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   │   └── session_constants.py                # 8-hour login, 5 attempts, 15-minute lock
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   │       ├── password_util.py                    # Argon2id hash and check
 │   │   │   │   │       ├── session_util.py                     # Create and read the login cookie
@@ -282,6 +289,9 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── update_user_dto.py
 │   │   │   │   │   │   ├── reset_password_dto.py
 │   │   │   │   │   │   └── get_user_activity_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   │       └── temporary_password_util.py          # Make a random first password
 │   │   │   │   ├── contacts/                                   # Customer records
@@ -317,6 +327,9 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── list_contacts_dto.py
 │   │   │   │   │   │   ├── get_contact_dto.py
 │   │   │   │   │   │   └── update_contact_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   │       └── phone_hash_util.py                  # One-way hash for erased opt-outs
 │   │   │   │   ├── tags/                                       # Customer groups
@@ -332,9 +345,13 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── list_tags_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   └── create_tag_validation.py
-│   │   │   │   │   └── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │       ├── create_tag_dto.py
-│   │   │   │   │       └── list_tags_dto.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── create_tag_dto.py
+│   │   │   │   │   │   └── list_tags_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   ├── imports/                                    # Excel and CSV upload
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
@@ -356,6 +373,7 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── get_import_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   │   └── import_constants.py                 # File types, 10 MB limit, column names
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   │   └── delete_old_rejections_job.py        # Remove rejected rows after 30 days
 │   │   │   │   │   └── utils/                                  # Small helpers
@@ -383,8 +401,11 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── record_consent_dto.py
 │   │   │   │   │   │   ├── record_opt_out_dto.py
 │   │   │   │   │   │   └── reverse_opt_out_dto.py
-│   │   │   │   │   └── constants/                              # Fixed values
-│   │   │   │   │       └── consent_sources.py                  # billing_form, website, whatsapp_reply...
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── consent_sources.py                  # billing_form, website, whatsapp_reply...
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   ├── templates/                                  # Messages approved by Meta
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
@@ -401,6 +422,8 @@ whatsapp-marketing/
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
 │   │   │   │   │   │   ├── list_templates_dto.py
 │   │   │   │   │   │   └── sync_templates_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   │   └── sync_templates_job.py               # Reload every day
 │   │   │   │   │   └── utils/                                  # Small helpers
@@ -463,6 +486,7 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── cancel_campaign_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   │   └── campaign_status.py                  # draft, scheduled, sending...
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   │   ├── start_scheduled_campaigns_job.py    # Start campaigns when their time comes
 │   │   │   │   │   │   └── complete_campaigns_job.py           # Mark finished campaigns
@@ -471,6 +495,7 @@ whatsapp-marketing/
 │   │   │   │   │       ├── cost_util.py                        # Rupees with GST
 │   │   │   │   │       └── campaign_access_util.py             # Staff see only their own
 │   │   │   │   ├── messages/                                   # Sending queue (no API, used by workers)
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
 │   │   │   │   │   ├── services/                               # Business rules
 │   │   │   │   │   │   ├── send_message_service.py             # Check the rules, then send once
 │   │   │   │   │   │   ├── update_status_service.py            # Move a status forward only
@@ -478,13 +503,16 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── weekly_limit_service.py             # Limit per customer in 7 days
 │   │   │   │   │   ├── repositories/                           # Database queries
 │   │   │   │   │   │   └── message_repository.py               # Lock, update and count messages
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
 │   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   │   └── message_status.py                   # queued, sending, accepted...
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   │   └── message_task_handler.py             # Consumer: handles one send task
-│   │   │   │   │   └── jobs/                                   # Background tasks
-│   │   │   │   │       ├── publish_messages_job.py             # Producer: queued rows to RabbitMQ
-│   │   │   │   │       └── mark_stuck_messages_job.py          # Unclear results become unknown
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   │   ├── publish_messages_job.py             # Producer: queued rows to RabbitMQ
+│   │   │   │   │   │   └── mark_stuck_messages_job.py          # Unclear results become unknown
+│   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   ├── webhooks/                                   # Events from Meta
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
@@ -497,6 +525,8 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── receive_webhook_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   └── verify_webhook_validation.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   │   ├── webhook_task_handler.py             # Consumer: picks the right handler
 │   │   │   │   │   │   ├── message_status_handler.py           # Delivered, read, failed
@@ -532,6 +562,8 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── update_rule_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   │   └── rule_actions.py                     # opt_out, reply, handover, menu
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   │       └── reply_limit_util.py                 # At most 5 replies an hour
 │   │   │   │   ├── follow_ups/                                 # Customers who need a person
@@ -549,9 +581,13 @@ whatsapp-marketing/
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   ├── list_follow_ups_validation.py
 │   │   │   │   │   │   └── close_follow_up_validation.py
-│   │   │   │   │   └── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │       ├── list_follow_ups_dto.py
-│   │   │   │   │       └── close_follow_up_dto.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── list_follow_ups_dto.py
+│   │   │   │   │   │   └── close_follow_up_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   ├── reports/                                    # Dashboard and results
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
@@ -568,9 +604,13 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── export_campaign_report_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   └── get_dashboard_validation.py
-│   │   │   │   │   └── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │       ├── get_dashboard_dto.py
-│   │   │   │   │       └── get_campaign_report_dto.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── get_dashboard_dto.py
+│   │   │   │   │   │   └── get_campaign_report_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   ├── alerts/                                     # Problems for admins
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
@@ -585,16 +625,26 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── resolve_alert_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   └── list_alerts_validation.py
-│   │   │   │   │   └── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │       ├── list_alerts_dto.py
-│   │   │   │   │       └── resolve_alert_dto.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── list_alerts_dto.py
+│   │   │   │   │   │   └── resolve_alert_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   ├── audit_logs/                                 # Who did what (no API, used by all modules)
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
 │   │   │   │   │   ├── services/                               # Business rules
 │   │   │   │   │   │   └── write_audit_log_service.py          # Save one action
 │   │   │   │   │   ├── repositories/                           # Database queries
 │   │   │   │   │   │   └── audit_log_repository.py             # Add only, never edit
-│   │   │   │   │   └── constants/                              # Fixed values
-│   │   │   │   │       └── audit_actions.py                    # user.create, campaign.confirm...
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── audit_actions.py                    # user.create, campaign.confirm...
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   ├── whatsapp_account/                           # Connection, quality and daily limit
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
@@ -604,18 +654,28 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── emergency_pause_service.py          # Stop all sending after a serious error
 │   │   │   │   │   ├── repositories/                           # Database queries
 │   │   │   │   │   │   └── get_account_status_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
 │   │   │   │   │   │   └── get_account_status_dto.py
-│   │   │   │   │   └── jobs/                                   # Background tasks
-│   │   │   │   │       └── refresh_account_job.py              # Read the limit from Meta every hour
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   │   └── refresh_account_job.py              # Read the limit from Meta every hour
+│   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   └── health/                                     # Service check
 │   │   │   │       ├── router.py                               # Addresses of this module
 │   │   │   │       ├── controllers/                            # Read the request, return the answer
 │   │   │   │       │   └── check_health_controller.py          # GET /health
 │   │   │   │       ├── services/                               # Business rules
 │   │   │   │       │   └── check_health_service.py
-│   │   │   │       └── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │           └── check_health_dto.py
+│   │   │   │       ├── repositories/                           # Database queries
+│   │   │   │       ├── validations/                            # Check the input (Pydantic)
+│   │   │   │       ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │       │   └── check_health_dto.py
+│   │   │   │       ├── constants/                              # Fixed values
+│   │   │   │       ├── events/                                 # Queue and webhook handlers
+│   │   │   │       ├── jobs/                                   # Background tasks
+│   │   │   │       └── utils/                                  # Small helpers
 │   │   │   └── workers/                                        # One process each; they only call modules
 │   │   │       ├── dispatcher.py                               # Producer: runs the jobs
 │   │   │       ├── sender.py                                   # Consumer: campaign messages
