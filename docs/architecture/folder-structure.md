@@ -861,6 +861,7 @@ whatsapp-marketing/
 │       ├── local-setup.md
 │       ├── meta-setup.md                                       # App, test number and webhook
 │       ├── add-new-api.md                                      # The steps in section 2
+│       ├── ci.md                                               # The automatic checks and how to fix them
 │       └── runbook.md                                          # What to do when something fails
 ├── e2e/                                                        # Full journeys in a real browser (Playwright)
 │   ├── playwright.config.ts

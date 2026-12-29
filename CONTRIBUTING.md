@@ -19,6 +19,8 @@
 | Secret scan | Runs gitleaks over the whole Git history |
 | Package | Builds the files that would be deployed and keeps them for 14 days |
 
+More detail, including what to do when a check fails: [docs/guides/ci.md](docs/guides/ci.md).
+
 ## Run the checks before you push
 
 ```bash
