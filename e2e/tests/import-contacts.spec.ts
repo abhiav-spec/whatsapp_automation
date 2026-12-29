@@ -1,0 +1,2 @@
+// Import contacts.spec.
+export {};

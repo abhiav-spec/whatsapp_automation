@@ -1,0 +1,10 @@
+{
+  "name": "whatsapp-automation",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/admin-portal",
+    "apps/staff-portal",
+    "packages/*"
+  ]
+}

@@ -1,0 +1,832 @@
+# WhatsApp marketing automation: folder structure
+
+The backend has 17 separate modules and 50 APIs. Every API follows the same layers, so each piece of work has its own file.
+
+## 1. Main choices
+
+| Part | Choice |
+| --- | --- |
+| Backend | Python with FastAPI |
+| ORM | SQLAlchemy 2.0 (async) with the asyncpg driver |
+| Database changes | Alembic |
+| Input and output checks | Pydantic |
+| Portals | React, TypeScript and Vite |
+| Queue | RabbitMQ |
+
+**Why SQLAlchemy:** it supports what this project depends on, including row locking so a message is sent only once, partial unique indexes, and safe transactions. Alembic is made to work with it, and the database rules in `schema.sql` can be loaded as the first migration.
+
+**File names:** Python cannot normally import a file called `register.controller.py`, so names use an underscore: `register_controller.py`.
+
+## 2. How to build one API
+
+Example: an admin creates a staff account with `POST /users`.
+
+```text
+apps/api/src/modules/users/
+├── router.py                      # 1. Address, and who may use it
+├── validations/
+│   └── create_user_validation.py  # 2. Name and email are correct
+├── controllers/
+│   └── create_user_controller.py  # 3. Read the request, call the service
+├── services/
+│   └── create_user_service.py     # 4. Rules: email not used, make password
+├── repositories/
+│   └── create_user_repository.py  # 5. Save with SQLAlchemy
+└── dto/
+    └── create_user_dto.py         # 6. Answer without the password hash
+```
+
+The request always moves in this order:
+
+```text
+Request -> middleware -> router -> validation -> controller -> service -> repository -> PostgreSQL
+Answer  <- controller <- dto <- service <- repository
+```
+
+Steps for every new API:
+
+1. Add the address to the module's `router.py`, with the role that may use it.
+2. Create the validation file for the input.
+3. Create the DTO file for the answer.
+4. Create the repository file for the database queries.
+5. Create the service file for the rules.
+6. Create the controller file that connects them.
+7. Add a unit test for the service and an integration test for the API.
+8. Run `scripts/generate-api-client.sh` so the portals can use it.
+
+### Rules
+
+| Layer | Must do | Must not do |
+| --- | --- | --- |
+| Router | Set the address and role | Hold any logic |
+| Controller | Read the request and return the DTO | Query the database or decide rules |
+| Service | Decide the rules and control the transaction | Know about web requests |
+| Repository | Run queries with SQLAlchemy | Decide rules |
+| Validation | Check the input | Query the database |
+| DTO | Choose what is shown | Include passwords, tokens or hashes |
+
+- A module uses another module only through its services, never its repositories.
+- Only `shared/whatsapp` calls Meta, and only `shared/queue` uses RabbitMQ.
+- Fixed addresses such as `/contacts/export` go above `/contacts/{id}` in the router, or FastAPI reads "export" as an ID.
+- Workers call the same services as the API, so rules are written once.
+- `constants`, `events`, `jobs` and `utils` are created only when a module needs them.
+- An API that takes no input beyond its address has no validation file, and one that returns a file or nothing has no DTO file.
+
+## 3. Project overview
+
+```text
+whatsapp-marketing/
+├── apps/
+│   ├── api/              # FastAPI backend and workers
+│   │   ├── src/
+│   │   │   ├── core/     # Starts the application
+│   │   │   ├── shared/   # Code used by many modules
+│   │   │   ├── modules/  # One folder per feature
+│   │   │   └── workers/  # Dispatcher, sender, event processor
+│   │   ├── migrations/
+│   │   └── tests/
+│   ├── admin-portal/     # React portal for admins
+│   └── staff-portal/     # React portal for staff
+├── packages/             # Code shared by both portals
+├── infrastructure/       # Server files
+├── scripts/
+├── docs/
+├── e2e/                  # Browser tests
+├── data/                 # Made-up samples
+└── .github/              # Automatic tests and release
+```
+
+## 4. All APIs
+
+All paths start with `/api/v1`, except the webhook and health check. The API name is the start of each file name.
+
+| Module | API | API name | Who can use it | Purpose |
+| --- | --- | --- | --- | --- |
+| auth | `POST /auth/login` | `login` | Public | Log in to one portal |
+| auth | `POST /auth/logout` | `logout` | Admin, staff | End the login |
+| auth | `GET /auth/me` | `get_current_user` | Admin, staff | Who is logged in |
+| auth | `POST /auth/change-password` | `change_password` | Admin, staff | Change own password |
+| users | `POST /users` | `create_user` | Admin | Create a staff account |
+| users | `GET /users` | `list_users` | Admin | List staff |
+| users | `PATCH /users/{id}` | `update_user` | Admin | Rename, disable or enable |
+| users | `POST /users/{id}/reset-password` | `reset_password` | Admin | New temporary password |
+| users | `GET /users/{id}/activity` | `get_user_activity` | Admin | What a staff member did |
+| contacts | `POST /contacts` | `create_contact` | Admin, staff | Add one customer |
+| contacts | `GET /contacts` | `list_contacts` | Admin, staff | Search and filter |
+| contacts | `GET /contacts/{id}` | `get_contact` | Admin, staff | One customer with history |
+| contacts | `PATCH /contacts/{id}` | `update_contact` | Admin, staff | Change name or tags |
+| contacts | `GET /contacts/export` | `export_contacts` | Admin | Download as CSV |
+| contacts | `DELETE /contacts/{id}` | `erase_contact` | Admin | Erase personal data |
+| tags | `POST /tags` | `create_tag` | Admin, staff | Create a tag |
+| tags | `GET /tags` | `list_tags` | Admin, staff | List tags with counts |
+| imports | `POST /contacts/import` | `import_contacts` | Admin, staff | Upload and save customers |
+| imports | `GET /imports/{id}` | `get_import` | Admin, staff for own | Totals for one upload |
+| imports | `GET /imports/{id}/rejections` | `download_rejections` | Admin, staff for own | Bad rows with reasons |
+| consent | `POST /contacts/{id}/consent` | `record_consent` | Admin, staff | Save permission and its source |
+| consent | `POST /contacts/{id}/opt-out` | `record_opt_out` | Admin, staff | Stop marketing messages |
+| consent | `POST /contacts/{id}/reverse-opt-out` | `reverse_opt_out` | Admin | Restore permission with a reason |
+| templates | `GET /templates` | `list_templates` | Admin, staff | Approved templates |
+| templates | `POST /templates/sync` | `sync_templates` | Admin | Reload from Meta |
+| campaigns | `POST /campaigns` | `create_campaign` | Admin, staff | Save a draft |
+| campaigns | `GET /campaigns` | `list_campaigns` | Admin, staff for own | List campaigns |
+| campaigns | `GET /campaigns/{id}` | `get_campaign` | Admin, staff for own | One campaign |
+| campaigns | `PATCH /campaigns/{id}` | `update_campaign` | Admin, staff for own | Edit a draft |
+| campaigns | `GET /campaigns/{id}/preview` | `preview_campaign` | Admin, staff for own | Eligible count, sample and cost |
+| campaigns | `POST /campaigns/{id}/test` | `test_campaign` | Admin, staff for own | Send one test message |
+| campaigns | `POST /campaigns/{id}/confirm` | `confirm_campaign` | Admin, staff for own | Send now, schedule or ask approval |
+| campaigns | `POST /campaigns/{id}/approve` | `approve_campaign` | Admin | Approve a campaign |
+| campaigns | `POST /campaigns/{id}/pause` | `pause_campaign` | Admin, staff for own | Pause sending |
+| campaigns | `POST /campaigns/{id}/resume` | `resume_campaign` | Admin, staff for own | Continue sending |
+| campaigns | `POST /campaigns/{id}/cancel` | `cancel_campaign` | Admin, staff for own | Stop for good |
+| webhooks | `GET /webhooks/whatsapp` | `verify_webhook` | Meta only | Setup check |
+| webhooks | `POST /webhooks/whatsapp` | `receive_webhook` | Meta only | Check signature and save |
+| auto_replies | `POST /auto-replies` | `create_rule` | Admin | Add a reply |
+| auto_replies | `GET /auto-replies` | `list_rules` | Admin | List replies |
+| auto_replies | `PATCH /auto-replies/{id}` | `update_rule` | Admin | Edit text, keywords or on/off |
+| follow_ups | `GET /follow-ups` | `list_follow_ups` | Admin, staff for own | Open and closed follow-ups |
+| follow_ups | `POST /follow-ups/{id}/close` | `close_follow_up` | Admin, staff for own | Close with a note |
+| reports | `GET /dashboard` | `get_dashboard` | Admin, staff for own | Totals and recent campaigns |
+| reports | `GET /campaigns/{id}/report` | `get_campaign_report` | Admin, staff for own | Results of one campaign |
+| reports | `GET /campaigns/{id}/report/export` | `export_campaign_report` | Admin, staff for own | Results as CSV |
+| alerts | `GET /alerts` | `list_alerts` | Admin | Open problems |
+| alerts | `POST /alerts/{id}/resolve` | `resolve_alert` | Admin | Mark as solved |
+| whatsapp_account | `GET /settings/whatsapp` | `get_account_status` | Admin | Never shows the token |
+| health | `GET /health` | `check_health` | Monitoring | API, database and queue |
+
+## 5. Complete folder structure
+
+```text
+whatsapp-marketing/
+├── apps/                                                       # Everything that runs
+│   ├── api/                                                    # FastAPI backend and background workers
+│   │   ├── src/
+│   │   │   ├── core/                                           # Starts the application
+│   │   │   │   ├── bootstrap.py                                # Load settings, check database and queue
+│   │   │   │   ├── server.py                                   # Middleware, routes and error handling
+│   │   │   │   ├── router.py                                   # Joins every module's router
+│   │   │   │   └── cli.py                                      # Create the first admin
+│   │   │   ├── shared/                                         # Code used by many modules
+│   │   │   │   ├── config/
+│   │   │   │   │   └── settings.py                             # Reads and checks environment settings
+│   │   │   │   ├── database/
+│   │   │   │   │   ├── engine.py                               # Connection pool
+│   │   │   │   │   ├── session.py                              # One session per request or task
+│   │   │   │   │   ├── health.py                               # Database check
+│   │   │   │   │   └── models/                                 # SQLAlchemy models, all 20 tables
+│   │   │   │   │       ├── base.py                             # ID and time columns
+│   │   │   │   │       ├── user.py                             # users, user_sessions
+│   │   │   │   │       ├── contact.py                          # contacts, tags, contact_tags, suppressed_phones
+│   │   │   │   │       ├── import_file.py                      # imports, import_rejections
+│   │   │   │   │       ├── consent.py                          # consent_events
+│   │   │   │   │       ├── template.py                         # templates
+│   │   │   │   │       ├── campaign.py                         # campaigns
+│   │   │   │   │       ├── message.py                          # messages
+│   │   │   │   │       ├── webhook_event.py                    # webhook_events
+│   │   │   │   │       ├── inbound_message.py                  # inbound_messages
+│   │   │   │   │       ├── auto_reply.py                       # auto_reply_rules, auto_reply_keywords
+│   │   │   │   │       ├── follow_up.py                        # follow_ups
+│   │   │   │   │       ├── alert.py                            # alerts
+│   │   │   │   │       ├── audit_log.py                        # audit_logs
+│   │   │   │   │       └── whatsapp_account.py                 # whatsapp_account
+│   │   │   │   ├── queue/                                      # The only code that talks to RabbitMQ
+│   │   │   │   │   ├── connection.py
+│   │   │   │   │   ├── topology.py                             # Queue names and settings
+│   │   │   │   │   ├── publisher.py                            # Producer with confirmation
+│   │   │   │   │   ├── consumer.py                             # Acknowledge, retry, failed queue
+│   │   │   │   │   └── health.py                               # Queue check
+│   │   │   │   ├── whatsapp/                                   # The only code that talks to Meta
+│   │   │   │   │   ├── client.py                               # Calls the Cloud API
+│   │   │   │   │   ├── payload_builder.py                      # Build messages
+│   │   │   │   │   ├── payload_reader.py                       # Read webhooks
+│   │   │   │   │   ├── signature.py                            # Check a webhook is from Meta
+│   │   │   │   │   └── error_codes.py                          # Retry, fail or pause
+│   │   │   │   ├── logger/
+│   │   │   │   │   └── logger.py                               # Logs with phone numbers hidden
+│   │   │   │   ├── middleware/
+│   │   │   │   │   ├── authenticate.py                         # Is the user logged in?
+│   │   │   │   │   ├── require_role.py                         # Admin or staff?
+│   │   │   │   │   ├── csrf.py
+│   │   │   │   │   ├── rate_limit.py
+│   │   │   │   │   ├── request_id.py                           # Follow one request in the logs
+│   │   │   │   │   └── error_handler.py                        # One error format
+│   │   │   │   ├── errors/
+│   │   │   │   │   └── app_errors.py                           # NotFound, NotAllowed, RuleBroken
+│   │   │   │   ├── dto/
+│   │   │   │   │   ├── error_dto.py
+│   │   │   │   │   └── page_dto.py                             # Lists with pages
+│   │   │   │   ├── constants/
+│   │   │   │   │   └── roles.py                                # admin, staff
+│   │   │   │   └── utils/
+│   │   │   │       ├── phone_util.py                           # Clean numbers to 91XXXXXXXXXX
+│   │   │   │       ├── time_util.py                            # UTC to Indian time
+│   │   │   │       ├── csv_util.py                             # Safe CSV files
+│   │   │   │       └── pagination_util.py
+│   │   │   ├── modules/                                        # One folder per feature
+│   │   │   │   ├── auth/                                       # Login, logout and own password
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── login_controller.py                 # POST /auth/login
+│   │   │   │   │   │   ├── logout_controller.py                # POST /auth/logout
+│   │   │   │   │   │   ├── get_current_user_controller.py      # GET /auth/me
+│   │   │   │   │   │   └── change_password_controller.py       # POST /auth/change-password
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── login_service.py
+│   │   │   │   │   │   ├── logout_service.py
+│   │   │   │   │   │   ├── get_current_user_service.py
+│   │   │   │   │   │   └── change_password_service.py
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── login_repository.py
+│   │   │   │   │   │   ├── logout_repository.py
+│   │   │   │   │   │   ├── get_current_user_repository.py
+│   │   │   │   │   │   └── change_password_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── login_validation.py
+│   │   │   │   │   │   └── change_password_validation.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── login_dto.py
+│   │   │   │   │   │   └── get_current_user_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── session_constants.py                # 8-hour login, 5 attempts, 15-minute lock
+│   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       ├── password_util.py                    # Argon2id hash and check
+│   │   │   │   │       ├── session_util.py                     # Create and read the login cookie
+│   │   │   │   │       └── csrf_util.py                        # CSRF token
+│   │   │   │   ├── users/                                      # Staff accounts, managed by admins
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── create_user_controller.py           # POST /users
+│   │   │   │   │   │   ├── list_users_controller.py            # GET /users
+│   │   │   │   │   │   ├── update_user_controller.py           # PATCH /users/{id}
+│   │   │   │   │   │   ├── reset_password_controller.py        # POST /users/{id}/reset-password
+│   │   │   │   │   │   └── get_user_activity_controller.py     # GET /users/{id}/activity
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── create_user_service.py
+│   │   │   │   │   │   ├── list_users_service.py
+│   │   │   │   │   │   ├── update_user_service.py
+│   │   │   │   │   │   ├── reset_password_service.py
+│   │   │   │   │   │   └── get_user_activity_service.py
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── create_user_repository.py
+│   │   │   │   │   │   ├── list_users_repository.py
+│   │   │   │   │   │   ├── update_user_repository.py
+│   │   │   │   │   │   ├── reset_password_repository.py
+│   │   │   │   │   │   └── get_user_activity_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── create_user_validation.py
+│   │   │   │   │   │   ├── list_users_validation.py
+│   │   │   │   │   │   ├── update_user_validation.py
+│   │   │   │   │   │   └── get_user_activity_validation.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── create_user_dto.py
+│   │   │   │   │   │   ├── list_users_dto.py
+│   │   │   │   │   │   ├── update_user_dto.py
+│   │   │   │   │   │   ├── reset_password_dto.py
+│   │   │   │   │   │   └── get_user_activity_dto.py
+│   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       └── temporary_password_util.py          # Make a random first password
+│   │   │   │   ├── contacts/                                   # Customer records
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── create_contact_controller.py        # POST /contacts
+│   │   │   │   │   │   ├── list_contacts_controller.py         # GET /contacts
+│   │   │   │   │   │   ├── get_contact_controller.py           # GET /contacts/{id}
+│   │   │   │   │   │   ├── update_contact_controller.py        # PATCH /contacts/{id}
+│   │   │   │   │   │   ├── export_contacts_controller.py       # GET /contacts/export
+│   │   │   │   │   │   └── erase_contact_controller.py         # DELETE /contacts/{id}
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── create_contact_service.py
+│   │   │   │   │   │   ├── list_contacts_service.py
+│   │   │   │   │   │   ├── get_contact_service.py
+│   │   │   │   │   │   ├── update_contact_service.py
+│   │   │   │   │   │   ├── export_contacts_service.py
+│   │   │   │   │   │   └── erase_contact_service.py
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── create_contact_repository.py
+│   │   │   │   │   │   ├── list_contacts_repository.py
+│   │   │   │   │   │   ├── get_contact_repository.py
+│   │   │   │   │   │   ├── update_contact_repository.py
+│   │   │   │   │   │   ├── export_contacts_repository.py
+│   │   │   │   │   │   └── erase_contact_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── create_contact_validation.py
+│   │   │   │   │   │   ├── list_contacts_validation.py
+│   │   │   │   │   │   ├── update_contact_validation.py
+│   │   │   │   │   │   └── export_contacts_validation.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── create_contact_dto.py
+│   │   │   │   │   │   ├── list_contacts_dto.py
+│   │   │   │   │   │   ├── get_contact_dto.py
+│   │   │   │   │   │   └── update_contact_dto.py
+│   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       └── phone_hash_util.py                  # One-way hash for erased opt-outs
+│   │   │   │   ├── tags/                                       # Customer groups
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── create_tag_controller.py            # POST /tags
+│   │   │   │   │   │   └── list_tags_controller.py             # GET /tags
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── create_tag_service.py
+│   │   │   │   │   │   └── list_tags_service.py
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── create_tag_repository.py
+│   │   │   │   │   │   └── list_tags_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   └── create_tag_validation.py
+│   │   │   │   │   └── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │       ├── create_tag_dto.py
+│   │   │   │   │       └── list_tags_dto.py
+│   │   │   │   ├── imports/                                    # Excel and CSV upload
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── import_contacts_controller.py       # POST /contacts/import
+│   │   │   │   │   │   ├── get_import_controller.py            # GET /imports/{id}
+│   │   │   │   │   │   └── download_rejections_controller.py   # GET /imports/{id}/rejections
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── import_contacts_service.py
+│   │   │   │   │   │   ├── get_import_service.py
+│   │   │   │   │   │   └── download_rejections_service.py
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── import_contacts_repository.py
+│   │   │   │   │   │   ├── get_import_repository.py
+│   │   │   │   │   │   └── download_rejections_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   └── import_contacts_validation.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── import_contacts_dto.py
+│   │   │   │   │   │   └── get_import_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── import_constants.py                 # File types, 10 MB limit, column names
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   │   └── delete_old_rejections_job.py        # Remove rejected rows after 30 days
+│   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       ├── file_reader_util.py                 # Read .xlsx and .csv safely
+│   │   │   │   │       └── row_check_util.py                   # Check each row
+│   │   │   │   ├── consent/                                    # Permission and opt-out
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── record_consent_controller.py        # POST /contacts/{id}/consent
+│   │   │   │   │   │   ├── record_opt_out_controller.py        # POST /contacts/{id}/opt-out
+│   │   │   │   │   │   └── reverse_opt_out_controller.py       # POST /contacts/{id}/reverse-opt-out
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── record_consent_service.py
+│   │   │   │   │   │   ├── record_opt_out_service.py
+│   │   │   │   │   │   └── reverse_opt_out_service.py
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── record_consent_repository.py
+│   │   │   │   │   │   ├── record_opt_out_repository.py
+│   │   │   │   │   │   └── reverse_opt_out_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── record_consent_validation.py
+│   │   │   │   │   │   ├── record_opt_out_validation.py
+│   │   │   │   │   │   └── reverse_opt_out_validation.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── record_consent_dto.py
+│   │   │   │   │   │   ├── record_opt_out_dto.py
+│   │   │   │   │   │   └── reverse_opt_out_dto.py
+│   │   │   │   │   └── constants/                              # Fixed values
+│   │   │   │   │       └── consent_sources.py                  # billing_form, website, whatsapp_reply...
+│   │   │   │   ├── templates/                                  # Messages approved by Meta
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── list_templates_controller.py        # GET /templates
+│   │   │   │   │   │   └── sync_templates_controller.py        # POST /templates/sync
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── list_templates_service.py
+│   │   │   │   │   │   └── sync_templates_service.py
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── list_templates_repository.py
+│   │   │   │   │   │   └── sync_templates_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   └── list_templates_validation.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── list_templates_dto.py
+│   │   │   │   │   │   └── sync_templates_dto.py
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   │   └── sync_templates_job.py               # Reload every day
+│   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       └── template_variables_util.py          # Find {{1}}, {{2}} in the text
+│   │   │   │   ├── campaigns/                                  # Create, approve and control campaigns
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── create_campaign_controller.py       # POST /campaigns
+│   │   │   │   │   │   ├── list_campaigns_controller.py        # GET /campaigns
+│   │   │   │   │   │   ├── get_campaign_controller.py          # GET /campaigns/{id}
+│   │   │   │   │   │   ├── update_campaign_controller.py       # PATCH /campaigns/{id}
+│   │   │   │   │   │   ├── preview_campaign_controller.py      # GET /campaigns/{id}/preview
+│   │   │   │   │   │   ├── test_campaign_controller.py         # POST /campaigns/{id}/test
+│   │   │   │   │   │   ├── confirm_campaign_controller.py      # POST /campaigns/{id}/confirm
+│   │   │   │   │   │   ├── approve_campaign_controller.py      # POST /campaigns/{id}/approve
+│   │   │   │   │   │   ├── pause_campaign_controller.py        # POST /campaigns/{id}/pause
+│   │   │   │   │   │   ├── resume_campaign_controller.py       # POST /campaigns/{id}/resume
+│   │   │   │   │   │   └── cancel_campaign_controller.py       # POST /campaigns/{id}/cancel
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── create_campaign_service.py
+│   │   │   │   │   │   ├── list_campaigns_service.py
+│   │   │   │   │   │   ├── get_campaign_service.py
+│   │   │   │   │   │   ├── update_campaign_service.py
+│   │   │   │   │   │   ├── preview_campaign_service.py
+│   │   │   │   │   │   ├── test_campaign_service.py
+│   │   │   │   │   │   ├── confirm_campaign_service.py
+│   │   │   │   │   │   ├── approve_campaign_service.py
+│   │   │   │   │   │   ├── pause_campaign_service.py
+│   │   │   │   │   │   ├── resume_campaign_service.py
+│   │   │   │   │   │   └── cancel_campaign_service.py
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── create_campaign_repository.py
+│   │   │   │   │   │   ├── list_campaigns_repository.py
+│   │   │   │   │   │   ├── get_campaign_repository.py
+│   │   │   │   │   │   ├── update_campaign_repository.py
+│   │   │   │   │   │   ├── preview_campaign_repository.py
+│   │   │   │   │   │   ├── test_campaign_repository.py
+│   │   │   │   │   │   ├── confirm_campaign_repository.py
+│   │   │   │   │   │   ├── approve_campaign_repository.py
+│   │   │   │   │   │   ├── pause_campaign_repository.py
+│   │   │   │   │   │   ├── resume_campaign_repository.py
+│   │   │   │   │   │   └── cancel_campaign_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── create_campaign_validation.py
+│   │   │   │   │   │   ├── list_campaigns_validation.py
+│   │   │   │   │   │   ├── update_campaign_validation.py
+│   │   │   │   │   │   ├── test_campaign_validation.py
+│   │   │   │   │   │   └── confirm_campaign_validation.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── create_campaign_dto.py
+│   │   │   │   │   │   ├── list_campaigns_dto.py
+│   │   │   │   │   │   ├── get_campaign_dto.py
+│   │   │   │   │   │   ├── update_campaign_dto.py
+│   │   │   │   │   │   ├── preview_campaign_dto.py
+│   │   │   │   │   │   ├── test_campaign_dto.py
+│   │   │   │   │   │   ├── confirm_campaign_dto.py
+│   │   │   │   │   │   ├── approve_campaign_dto.py
+│   │   │   │   │   │   ├── pause_campaign_dto.py
+│   │   │   │   │   │   ├── resume_campaign_dto.py
+│   │   │   │   │   │   └── cancel_campaign_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── campaign_status.py                  # draft, scheduled, sending...
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   │   ├── start_scheduled_campaigns_job.py    # Start campaigns when their time comes
+│   │   │   │   │   │   └── complete_campaigns_job.py           # Mark finished campaigns
+│   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       ├── audience_util.py                    # Tags to customer list
+│   │   │   │   │       ├── cost_util.py                        # Rupees with GST
+│   │   │   │   │       └── campaign_access_util.py             # Staff see only their own
+│   │   │   │   ├── messages/                                   # Sending queue (no API, used by workers)
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── send_message_service.py             # Check the rules, then send once
+│   │   │   │   │   │   ├── update_status_service.py            # Move a status forward only
+│   │   │   │   │   │   ├── daily_limit_service.py              # Meta's 24-hour limit
+│   │   │   │   │   │   └── weekly_limit_service.py             # Limit per customer in 7 days
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   └── message_repository.py               # Lock, update and count messages
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── message_status.py                   # queued, sending, accepted...
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   │   └── message_task_handler.py             # Consumer: handles one send task
+│   │   │   │   │   └── jobs/                                   # Background tasks
+│   │   │   │   │       ├── publish_messages_job.py             # Producer: queued rows to RabbitMQ
+│   │   │   │   │       └── mark_stuck_messages_job.py          # Unclear results become unknown
+│   │   │   │   ├── webhooks/                                   # Events from Meta
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── verify_webhook_controller.py        # GET /webhooks/whatsapp
+│   │   │   │   │   │   └── receive_webhook_controller.py       # POST /webhooks/whatsapp
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── verify_webhook_service.py
+│   │   │   │   │   │   └── receive_webhook_service.py
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   └── receive_webhook_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   └── verify_webhook_validation.py
+│   │   │   │   │   ├── events/                                 # Queue and webhook handlers
+│   │   │   │   │   │   ├── webhook_task_handler.py             # Consumer: picks the right handler
+│   │   │   │   │   │   ├── message_status_handler.py           # Delivered, read, failed
+│   │   │   │   │   │   ├── incoming_message_handler.py         # Customer replies
+│   │   │   │   │   │   └── user_preference_handler.py          # Stop or resume inside WhatsApp
+│   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   │   ├── publish_events_job.py               # Producer: saved events to RabbitMQ
+│   │   │   │   │   │   └── delete_old_events_job.py            # Remove raw events after 30 days
+│   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       └── event_key_util.py                   # Spot repeated events
+│   │   │   │   ├── auto_replies/                               # Keyword replies, edited by admins
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── create_rule_controller.py           # POST /auto-replies
+│   │   │   │   │   │   ├── list_rules_controller.py            # GET /auto-replies
+│   │   │   │   │   │   └── update_rule_controller.py           # PATCH /auto-replies/{id}
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── create_rule_service.py
+│   │   │   │   │   │   ├── list_rules_service.py
+│   │   │   │   │   │   ├── update_rule_service.py
+│   │   │   │   │   │   ├── reply_to_customer_service.py        # STOP, follow-up, person, keyword, menu
+│   │   │   │   │   │   └── match_keyword_service.py            # Find the matching reply
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── create_rule_repository.py
+│   │   │   │   │   │   ├── list_rules_repository.py
+│   │   │   │   │   │   └── update_rule_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── create_rule_validation.py
+│   │   │   │   │   │   └── update_rule_validation.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── create_rule_dto.py
+│   │   │   │   │   │   ├── list_rules_dto.py
+│   │   │   │   │   │   └── update_rule_dto.py
+│   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── rule_actions.py                     # opt_out, reply, handover, menu
+│   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       └── reply_limit_util.py                 # At most 5 replies an hour
+│   │   │   │   ├── follow_ups/                                 # Customers who need a person
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── list_follow_ups_controller.py       # GET /follow-ups
+│   │   │   │   │   │   └── close_follow_up_controller.py       # POST /follow-ups/{id}/close
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── list_follow_ups_service.py
+│   │   │   │   │   │   ├── close_follow_up_service.py
+│   │   │   │   │   │   └── open_follow_up_service.py           # Used by automatic replies
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── list_follow_ups_repository.py
+│   │   │   │   │   │   └── close_follow_up_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── list_follow_ups_validation.py
+│   │   │   │   │   │   └── close_follow_up_validation.py
+│   │   │   │   │   └── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │       ├── list_follow_ups_dto.py
+│   │   │   │   │       └── close_follow_up_dto.py
+│   │   │   │   ├── reports/                                    # Dashboard and results
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── get_dashboard_controller.py         # GET /dashboard
+│   │   │   │   │   │   ├── get_campaign_report_controller.py   # GET /campaigns/{id}/report
+│   │   │   │   │   │   └── export_campaign_report_controller.py# GET /campaigns/{id}/report/export
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── get_dashboard_service.py
+│   │   │   │   │   │   ├── get_campaign_report_service.py
+│   │   │   │   │   │   └── export_campaign_report_service.py
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── get_dashboard_repository.py
+│   │   │   │   │   │   ├── get_campaign_report_repository.py
+│   │   │   │   │   │   └── export_campaign_report_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   └── get_dashboard_validation.py
+│   │   │   │   │   └── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │       ├── get_dashboard_dto.py
+│   │   │   │   │       └── get_campaign_report_dto.py
+│   │   │   │   ├── alerts/                                     # Problems for admins
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── list_alerts_controller.py           # GET /alerts
+│   │   │   │   │   │   └── resolve_alert_controller.py         # POST /alerts/{id}/resolve
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── list_alerts_service.py
+│   │   │   │   │   │   ├── resolve_alert_service.py
+│   │   │   │   │   │   └── raise_alert_service.py              # Used by workers
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── list_alerts_repository.py
+│   │   │   │   │   │   └── resolve_alert_repository.py
+│   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   └── list_alerts_validation.py
+│   │   │   │   │   └── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │       ├── list_alerts_dto.py
+│   │   │   │   │       └── resolve_alert_dto.py
+│   │   │   │   ├── audit_logs/                                 # Who did what (no API, used by all modules)
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   └── write_audit_log_service.py          # Save one action
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   └── audit_log_repository.py             # Add only, never edit
+│   │   │   │   │   └── constants/                              # Fixed values
+│   │   │   │   │       └── audit_actions.py                    # user.create, campaign.confirm...
+│   │   │   │   ├── whatsapp_account/                           # Connection, quality and daily limit
+│   │   │   │   │   ├── router.py                               # Addresses of this module
+│   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   └── get_account_status_controller.py    # GET /settings/whatsapp
+│   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── get_account_status_service.py
+│   │   │   │   │   │   └── emergency_pause_service.py          # Stop all sending after a serious error
+│   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   └── get_account_status_repository.py
+│   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   └── get_account_status_dto.py
+│   │   │   │   │   └── jobs/                                   # Background tasks
+│   │   │   │   │       └── refresh_account_job.py              # Read the limit from Meta every hour
+│   │   │   │   └── health/                                     # Service check
+│   │   │   │       ├── router.py                               # Addresses of this module
+│   │   │   │       ├── controllers/                            # Read the request, return the answer
+│   │   │   │       │   └── check_health_controller.py          # GET /health
+│   │   │   │       ├── services/                               # Business rules
+│   │   │   │       │   └── check_health_service.py
+│   │   │   │       └── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │           └── check_health_dto.py
+│   │   │   └── workers/                                        # One process each; they only call modules
+│   │   │       ├── dispatcher.py                               # Producer: runs the jobs
+│   │   │       ├── sender.py                                   # Consumer: campaign messages
+│   │   │       └── event_processor.py                          # Consumer: statuses and replies
+│   │   ├── migrations/                                         # Database changes (Alembic)
+│   │   │   ├── env.py
+│   │   │   └── versions/                                       # One file per change
+│   │   │       └── 0001_initial_schema.py                      # The 20 tables and their rules
+│   │   ├── tests/
+│   │   │   ├── conftest.py                                     # Shared test setup
+│   │   │   ├── factories.py                                    # Made-up test data
+│   │   │   ├── unit/                                           # Services and utils, module by module
+│   │   │   │   └── modules/
+│   │   │   ├── integration/                                    # APIs with a real database and queue
+│   │   │   │   └── modules/
+│   │   │   └── fake_meta/                                      # Pretend WhatsApp server
+│   │   │       └── server.py
+│   │   ├── pyproject.toml                                      # Packages and tool settings
+│   │   ├── uv.lock                                             # Exact versions
+│   │   ├── alembic.ini
+│   │   ├── .env.example                                        # Setting names only
+│   │   └── Dockerfile                                          # One image for the API and workers
+│   ├── admin-portal/                                           # React portal for admins
+│   │   ├── public/
+│   │   │   └── logo.svg
+│   │   ├── src/
+│   │   │   ├── main.tsx                                        # Starts the portal
+│   │   │   ├── app/
+│   │   │   │   ├── router.tsx                                  # Page addresses
+│   │   │   │   ├── providers.tsx                               # Login and data loading
+│   │   │   │   └── layout.tsx                                  # Menu and header
+│   │   │   ├── pages/
+│   │   │   │   ├── LoginPage.tsx
+│   │   │   │   ├── ChangePasswordPage.tsx                      # Required at first login
+│   │   │   │   ├── DashboardPage.tsx
+│   │   │   │   ├── ContactsPage.tsx
+│   │   │   │   ├── ContactDetailPage.tsx
+│   │   │   │   ├── ImportContactsPage.tsx
+│   │   │   │   ├── TemplatesPage.tsx
+│   │   │   │   ├── CampaignsPage.tsx
+│   │   │   │   ├── CreateCampaignPage.tsx
+│   │   │   │   ├── CampaignDetailPage.tsx
+│   │   │   │   ├── CampaignReportPage.tsx
+│   │   │   │   ├── FollowUpsPage.tsx
+│   │   │   │   ├── StaffPage.tsx                               # Create and disable accounts
+│   │   │   │   ├── StaffActivityPage.tsx
+│   │   │   │   ├── ApprovalsPage.tsx                           # Used when approval is on
+│   │   │   │   ├── AutoRepliesPage.tsx                         # Edit keywords and replies
+│   │   │   │   ├── AlertsPage.tsx
+│   │   │   │   └── WhatsappSettingsPage.tsx
+│   │   │   ├── config/
+│   │   │   │   └── env.ts
+│   │   │   └── index.css
+│   │   ├── tests/
+│   │   ├── index.html
+│   │   ├── vite.config.ts
+│   │   ├── tsconfig.json
+│   │   ├── package.json
+│   │   └── .env.example
+│   └── staff-portal/                                           # React portal for staff
+│       ├── public/
+│       │   └── logo.svg
+│       ├── src/
+│       │   ├── main.tsx                                        # Starts the portal
+│       │   ├── app/
+│       │   │   ├── router.tsx                                  # Page addresses
+│       │   │   ├── providers.tsx                               # Login and data loading
+│       │   │   └── layout.tsx                                  # Menu and header
+│       │   ├── pages/
+│       │   │   ├── LoginPage.tsx
+│       │   │   ├── ChangePasswordPage.tsx                      # Required at first login
+│       │   │   ├── DashboardPage.tsx
+│       │   │   ├── ContactsPage.tsx
+│       │   │   ├── ContactDetailPage.tsx
+│       │   │   ├── ImportContactsPage.tsx
+│       │   │   ├── TemplatesPage.tsx
+│       │   │   ├── CampaignsPage.tsx
+│       │   │   ├── CreateCampaignPage.tsx
+│       │   │   ├── CampaignDetailPage.tsx
+│       │   │   ├── CampaignReportPage.tsx
+│       │   │   └── FollowUpsPage.tsx
+│       │   ├── config/
+│       │   │   └── env.ts
+│       │   └── index.css
+│       ├── tests/
+│       ├── index.html
+│       ├── vite.config.ts
+│       ├── tsconfig.json
+│       ├── package.json
+│       └── .env.example
+├── packages/                                                   # Code shared by both portals
+│   ├── ui/                                                     # Buttons, tables and forms
+│   │   ├── src/
+│   │   │   ├── components/
+│   │   │   │   ├── Button.tsx
+│   │   │   │   ├── Input.tsx
+│   │   │   │   ├── Select.tsx
+│   │   │   │   ├── Dialog.tsx
+│   │   │   │   ├── Table.tsx
+│   │   │   │   ├── Pagination.tsx
+│   │   │   │   ├── StatusBadge.tsx
+│   │   │   │   ├── EmptyState.tsx
+│   │   │   │   └── ErrorMessage.tsx
+│   │   │   └── index.ts
+│   │   └── package.json
+│   ├── api-client/                                             # Generated from the backend, never edited by hand
+│   │   ├── src/
+│   │   │   ├── generated/
+│   │   │   ├── client.ts                                       # Cookies, CSRF and errors
+│   │   │   └── index.ts
+│   │   └── package.json
+│   └── features/                                               # Screens used by both portals
+│       ├── src/
+│       │   ├── auth/
+│       │   │   ├── LoginForm.tsx
+│       │   │   ├── ChangePasswordForm.tsx
+│       │   │   ├── useCurrentUser.ts
+│       │   │   └── ProtectedRoute.tsx
+│       │   ├── contacts/
+│       │   │   ├── ContactTable.tsx
+│       │   │   ├── ContactForm.tsx
+│       │   │   ├── ConsentBadge.tsx
+│       │   │   ├── OptOutDialog.tsx
+│       │   │   └── useContacts.ts
+│       │   ├── imports/
+│       │   │   ├── FileUpload.tsx
+│       │   │   ├── ImportSummary.tsx
+│       │   │   ├── RejectedRows.tsx
+│       │   │   └── useImportContacts.ts
+│       │   ├── campaigns/
+│       │   │   ├── CampaignForm.tsx
+│       │   │   ├── TemplatePicker.tsx
+│       │   │   ├── AudiencePicker.tsx
+│       │   │   ├── MessagePreview.tsx
+│       │   │   ├── CostEstimate.tsx
+│       │   │   ├── ConfirmDialog.tsx
+│       │   │   ├── CampaignProgress.tsx
+│       │   │   └── useCampaigns.ts
+│       │   ├── reports/
+│       │   │   ├── ReportTotals.tsx
+│       │   │   ├── FailureReasons.tsx
+│       │   │   └── useCampaignReport.ts
+│       │   └── follow-ups/
+│       │       ├── FollowUpList.tsx
+│       │       ├── CloseFollowUpDialog.tsx
+│       │       └── useFollowUps.ts
+│       └── package.json
+├── infrastructure/                                             # Server files
+│   ├── caddy/
+│   │   ├── Caddyfile                                           # Addresses, HTTPS and security headers
+│   │   └── Dockerfile                                          # Caddy with both built portals
+│   ├── rabbitmq/
+│   │   └── rabbitmq.conf
+│   ├── postgres/
+│   │   └── postgresql.conf
+│   ├── oracle/
+│   │   └── server-setup.md                                     # Firewall, SSH and Docker
+│   └── monitoring/
+│       └── uptime-check.md
+├── scripts/
+│   ├── setup.sh                                                # First-time setup
+│   ├── dev.sh                                                  # Start everything on your computer
+│   ├── test.sh
+│   ├── generate-api-client.sh                                  # Update packages/api-client
+│   ├── backup.sh
+│   ├── restore.sh
+│   ├── deploy.sh
+│   └── health-check.sh
+├── docs/
+│   ├── product/
+│   │   ├── prd.md
+│   │   └── app-flow.md
+│   ├── architecture/
+│   │   ├── trd.md
+│   │   └── folder-structure.md                                 # This document
+│   ├── database/
+│   │   ├── erd.md
+│   │   └── schema.sql
+│   ├── api/
+│   │   └── openapi.json                                        # Generated from the backend
+│   └── guides/
+│       ├── local-setup.md
+│       ├── meta-setup.md                                       # App, test number and webhook
+│       ├── add-new-api.md                                      # The steps in section 2
+│       └── runbook.md                                          # What to do when something fails
+├── e2e/                                                        # Full journeys in a real browser (Playwright)
+│   ├── playwright.config.ts
+│   └── tests/
+│       ├── login.spec.ts
+│       ├── import-contacts.spec.ts
+│       ├── send-campaign.spec.ts
+│       └── staff-permissions.spec.ts
+├── data/                                                       # Made-up samples only, never real customers
+│   ├── sample-contacts.csv
+│   ├── sample-contacts.xlsx
+│   └── webhook-samples/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                                              # Checks and tests on every change
+│       └── release.yml                                         # Build images, including Arm
+├── docker-compose.yml                                          # Services for every environment
+├── docker-compose.dev.yml                                      # Extra settings for your computer
+├── docker-compose.prod.yml                                     # Extra settings for the server
+├── package.json                                                # Frontend workspaces
+├── package-lock.json
+├── Makefile                                                    # Short commands
+├── .env.example                                                # Setting names only
+├── .gitignore                                                  # Keeps secrets and customer files out
+└── README.md
+```
+
+## 6. Version 2
+
+The AI agent becomes one new module, `apps/api/src/modules/agent/`. The automatic reply service calls it only when no keyword matches, so the other modules stay the same.

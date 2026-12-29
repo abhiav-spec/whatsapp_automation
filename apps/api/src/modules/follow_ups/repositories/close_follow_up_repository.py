@@ -1,0 +1,1 @@
+"""Close follow up repository."""

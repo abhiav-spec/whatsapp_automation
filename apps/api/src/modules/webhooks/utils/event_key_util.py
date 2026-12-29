@@ -1,0 +1,1 @@
+"""Spot repeated events."""

@@ -1,0 +1,1 @@
+"""POST /contacts/{id}/consent."""

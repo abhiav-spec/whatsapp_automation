@@ -1,0 +1,1 @@
+"""Get dashboard validation."""

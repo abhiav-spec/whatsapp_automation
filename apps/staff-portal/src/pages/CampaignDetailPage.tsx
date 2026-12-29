@@ -1,0 +1,2 @@
+// Campaigndetailpage.
+export {};

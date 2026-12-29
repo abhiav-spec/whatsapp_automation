@@ -1,0 +1,1 @@
+"""Tags to customer list."""

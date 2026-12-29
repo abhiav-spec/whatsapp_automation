@@ -1,0 +1,1 @@
+"""POST /campaigns/{id}/resume."""

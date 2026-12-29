@@ -1,0 +1,1 @@
+"""Consumer: campaign messages."""

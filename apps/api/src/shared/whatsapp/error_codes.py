@@ -1,0 +1,1 @@
+"""Retry, fail or pause."""

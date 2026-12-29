@@ -1,0 +1,20 @@
+# WhatsApp marketing automation
+
+Sends approved marketing messages to customers who gave consent, replies to them automatically, and reports the results.
+
+**Status:** project structure only. Most files hold a one-line description and no code yet.
+
+| Folder | Contents |
+| --- | --- |
+| `apps/api` | FastAPI backend and background workers |
+| `apps/admin-portal` | React portal for admins |
+| `apps/staff-portal` | React portal for staff |
+| `packages` | Code shared by both portals |
+| `infrastructure` | Caddy, RabbitMQ, PostgreSQL and server files |
+| `scripts` | Setup, test, backup and deploy commands |
+| `docs` | Plans, database schema and guides |
+| `e2e` | Browser tests |
+
+Start with [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md). It lists every module and the steps to build one API.
+
+Never commit `.env` files, access tokens or customer lists.

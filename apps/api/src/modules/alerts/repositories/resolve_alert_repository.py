@@ -1,0 +1,1 @@
+"""Resolve alert repository."""

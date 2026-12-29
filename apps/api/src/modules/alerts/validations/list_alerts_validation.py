@@ -1,0 +1,1 @@
+"""List alerts validation."""

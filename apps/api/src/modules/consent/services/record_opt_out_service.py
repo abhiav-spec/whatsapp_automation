@@ -1,0 +1,1 @@
+"""Record opt out service."""

@@ -1,0 +1,1 @@
+"""List follow ups repository."""

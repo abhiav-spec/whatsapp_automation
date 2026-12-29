@@ -1,0 +1,1 @@
+"""Mark finished campaigns."""

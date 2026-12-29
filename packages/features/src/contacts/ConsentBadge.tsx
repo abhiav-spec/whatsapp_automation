@@ -1,0 +1,2 @@
+// Consentbadge.
+export {};

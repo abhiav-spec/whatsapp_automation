@@ -1,0 +1,1 @@
+"""GET /campaigns/{id}/report."""

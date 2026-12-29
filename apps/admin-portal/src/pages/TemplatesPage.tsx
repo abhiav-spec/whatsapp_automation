@@ -1,0 +1,2 @@
+// Templatespage.
+export {};

@@ -1,0 +1,2 @@
+// Playwright.config.
+export {};

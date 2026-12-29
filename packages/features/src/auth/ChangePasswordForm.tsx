@@ -1,0 +1,2 @@
+// Changepasswordform.
+export {};

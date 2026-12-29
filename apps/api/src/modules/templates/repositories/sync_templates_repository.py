@@ -1,0 +1,1 @@
+"""Sync templates repository."""

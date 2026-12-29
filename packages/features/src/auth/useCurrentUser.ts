@@ -1,0 +1,2 @@
+// Usecurrentuser.
+export {};

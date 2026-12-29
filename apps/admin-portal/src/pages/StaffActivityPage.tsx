@@ -1,0 +1,2 @@
+// Staffactivitypage.
+export {};
