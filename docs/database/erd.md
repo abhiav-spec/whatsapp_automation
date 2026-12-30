@@ -2,7 +2,7 @@
 
 Dec 29, 2026 · Abhinav
 
-The product stores its data in 20 tables. Contacts, campaigns and messages are at the centre.
+The product stores its data in 24 tables. Contacts, campaigns and messages are at the centre.
 
 ## Full diagram
 
@@ -10,7 +10,7 @@ Read each line from the bar to the fork. For example, one contact has many messa
 
 ![Full ERD, 20 tables: Contacts connect to almost everything the product stores](../images/erd-full.png)
 
-The users table also links to contacts, tags, consent events, follow-ups and alerts, to show which staff member acted. Those lines are left out here to keep the picture clear, and the list at the end covers them.
+The users table also links to contacts, tags, consent events, follow-ups and alerts, to show which staff member acted. Those lines are left out here to keep the picture clear, and the list at the end covers them. The picture shows the first 20 tables. The four login tables added later are under Supporting tables.
 
 ## Contacts and consent
 
@@ -41,6 +41,10 @@ A reply can have no contact when the sender is unknown, and no rule when nothing
 | Table | What it stores | Links to |
 | --- | --- | --- |
 | user\_sessions | Each login, which portal it is for and when it ends | users |
+| refresh\_tokens | Hash of each refresh token and when it was used | user\_sessions |
+| login\_challenges | An admin login waiting for its OTP code, for 5 minutes | users |
+| user\_otp | The encrypted OTP secret, one row per admin | users |
+| recovery\_codes | Hashes of the one-time recovery codes | users |
 | audit\_logs | Who did what and when; cannot be edited | users |
 | alerts | Problems for an admin, such as an expired token | users, when resolved |
 | whatsapp\_account | Daily limit, quality rating and emergency pause | None |
@@ -50,11 +54,12 @@ The WhatsApp access token and App Secret are never stored in the database.
 
 ## All relationships
 
-Every row below is one to many.
+Every row below is one to many. A user also has at most one user\_otp row.
 
 | One | Has many | Through |
 | --- | --- | --- |
-| users | user\_sessions, audit\_logs, imports, consent\_events | user\_id |
+| users | user\_sessions, login\_challenges, recovery\_codes, audit\_logs, imports, consent\_events | user\_id |
+| user\_sessions | refresh\_tokens | session\_id |
 | users | users, contacts, tags | created\_by |
 | users | campaigns | created\_by, approved\_by |
 | users | follow\_ups | assigned\_to, closed\_by |

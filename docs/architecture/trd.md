@@ -46,7 +46,9 @@ Settings come from environment variables:
 | Setting | Secret | Purpose |
 | --- | --- | --- |
 | DATABASE\_URL | Yes | Database connection |
-| JWT\_SECRET | Yes | Signs login tokens |
+| JWT\_SECRET | Yes | Signs access tokens |
+| OTP\_ENCRYPTION\_KEY | Yes | Encrypts the OTP secrets |
+| ADMIN\_PORTAL\_ORIGIN, STAFF\_PORTAL\_ORIGIN | No | Addresses of the two portals |
 | WHATSAPP\_ACCESS\_TOKEN | Yes | Calls Meta |
 | META\_APP\_SECRET | Yes | Checks webhook signatures |
 | WEBHOOK\_VERIFY\_TOKEN | Yes | Webhook setup check |
@@ -64,7 +66,7 @@ Times are stored in UTC and shown in Indian time. Every table also has an ID, a 
 
 | Table | Main columns | Key rule |
 | --- | --- | --- |
-| users | name, email, password\_hash, role, is\_active, must\_change\_password, token\_version | Email is unique; role is admin or staff |
+| users | name, email, password\_hash, role, is\_active, must\_change\_password | Email is unique; role is admin or staff |
 | contacts | name, phone, whatsapp\_user\_id, consent\_status, opted\_out\_at | Phone is unique, digits only with country code |
 | consent\_events | contact\_id, action, source, proof\_note, user\_id | Rows are only added, never edited |
 | tags, contact\_tags | name; contact\_id, tag\_id | One row per contact and tag |
@@ -90,10 +92,13 @@ All paths start with /api/v1 except the webhook and health check. Staff requests
 
 | Method and path | Access | Purpose |
 | --- | --- | --- |
-| POST /auth/login, /auth/logout | Public | Log in to or out of the Admin or Staff portal |
+| POST /auth/login, /auth/refresh, /auth/logout | Public | Log in, get new tokens, log out of one portal |
+| POST /auth/otp/setup, /auth/otp/confirm, /auth/otp/verify | Admin, after the password | Set up or check the 6-digit code |
+| GET /auth/me | Admin, staff | Who is logged in |
 | POST /auth/change-password | Admin, staff | Change own password |
 | GET, POST /users | Admin | List or create staff accounts |
-| PATCH /users/{id} | Admin | Disable, enable or reset an account |
+| PATCH /users/{id} | Admin | Rename, disable or enable an account |
+| POST /users/{id}/reset-password, /users/{id}/reset-otp | Admin | New temporary password, or remove OTP after a lost phone |
 | GET /users/{id}/activity | Admin | See a staff member’s activity |
 | GET, POST /contacts | Admin, staff | Search or add contacts |
 | POST /contacts/import | Admin, staff | Upload Excel or CSV |
@@ -223,7 +228,11 @@ A reply is sent as free-form text only within 24 hours of the customer’s messa
 
 - **Passwords:** hashed with Argon2id. A temporary password must be changed at first login.
 - **Failed logins:** 5 wrong attempts lock the account for 15 minutes.
-- **Sessions:** login lasts 8 hours and is kept in a Secure, HttpOnly, SameSite cookie, never in browser storage. Each cookie works for one portal only, and a staff account cannot get one for the Admin portal. Logging out ends the session.
+- **OTP:** admins also enter a 6-digit code from an authenticator app. Staff do not.
+- **Tokens:** an access token lasts 15 minutes. A refresh token gets a new pair and works once. If an old one is used again, that login ends and admins get an alert.
+- **Login length:** admins are logged out after 1 hour without use or 12 hours in total. Staff are logged out after 8 hours without use or 7 days in total.
+- **Cookies:** tokens are kept in Secure, HttpOnly, SameSite cookies, never in browser storage. Each portal has its own cookies, and a staff account cannot get one for the Admin portal.
+- **Password reset:** only an admin can reset a password. There is no "Forgot password" link.
 - **Disabling an account:** the backend checks the account on every request, so access stops at once.
 - **First admin:** created by a command on the server, not through a web page.
 - **Secrets:** kept in the server’s environment file, readable only by the service account, and hidden from logs and API responses.
@@ -231,6 +240,8 @@ A reply is sent as free-form text only within 24 hours of the customer’s messa
 - **Exports:** cells starting with =, +, - or @ are escaped, so a file cannot run formulas in Excel.
 - **Logs:** phone numbers show only the last 4 digits.
 - **API test page:** /docs is turned off in production.
+
+The full design is in [auth.md](auth.md).
 
 Requests that change data also carry a CSRF token. The portals send a content security policy that blocks scripts from other sites.
 
@@ -296,7 +307,7 @@ whatsapp-marketing/
 | dto | Shape of the answer |
 | constants, events, jobs, utils | In every module; empty until needed |
 
-The ORM is SQLAlchemy 2.0 with asyncpg. It supports the row locking, partial unique indexes and transactions that prevent duplicate messages, and Alembic manages database changes.
+The ORM is SQLAlchemy 2.0 with the psycopg 3 driver. It supports the row locking, partial unique indexes and transactions that prevent duplicate messages, and Alembic manages database changes.
 
 The modules are auth, users, contacts, tags, imports, consent, templates, campaigns, messages, webhooks, auto\_replies, follow\_ups, reports, alerts, audit\_logs, whatsapp\_account and health. Version 2 adds an agent module.
 
