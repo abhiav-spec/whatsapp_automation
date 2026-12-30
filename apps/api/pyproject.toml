@@ -1,6 +1,17 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "whatsapp-automation-api"
 version = "0.1.0"
 description = "WhatsApp marketing automation backend"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "psycopg[binary]>=3.2,<4",
+    "pydantic-settings>=2.6,<3",
+    "sqlalchemy[asyncio]>=2.0.36,<2.1",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
