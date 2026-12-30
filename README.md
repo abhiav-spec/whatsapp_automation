@@ -15,6 +15,6 @@ Sends approved marketing messages to customers who gave consent, replies to them
 | `docs` | Plans, database schema and guides |
 | `e2e` | Browser tests |
 
-Start with [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md). It lists every module and the steps to build one API. The login design is in [docs/architecture/auth.md](docs/architecture/auth.md).
+Start with [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md). It lists every module and the steps to build one API. The login design is in [docs/architecture/auth.md](docs/architecture/auth.md). Staff accounts are explained in [docs/architecture/users.md](docs/architecture/users.md).
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before making a change. Never commit `.env` files, access tokens or customer lists.
