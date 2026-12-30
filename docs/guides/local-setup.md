@@ -39,11 +39,19 @@ Enter `admin` in the `x-portal` box of every request.
 
 From the second login on, use `POST /auth/otp/verify` instead of steps 2 and 3.
 
+## Create a staff account
+
+1. Log in as the admin. Copy the `csrf_token` from the answer of `POST /auth/refresh` or `GET /auth/me`.
+2. Open `POST /users`. Enter `admin` in `x-portal`, the token in `x-csrf-token`, and a name and email in the body.
+3. Copy the `temporary_password` from the answer. It is shown only once.
+4. Log in with `POST /auth/login`, this time with `staff` in `x-portal`.
+5. Set a new password with `POST /auth/change-password`, using the `csrf_token` of the staff login. Until then, every other API refuses this user.
+
 ## Other commands
 
 | Command | Use |
 | --- | --- |
-| `python -m core.cli reset-password` | An admin forgot the password |
-| `python -m core.cli reset-otp` | An admin lost the phone and the recovery codes |
+| `python -m core.cli reset-password` | The only admin forgot the password |
+| `python -m core.cli reset-otp` | The only admin lost the phone and the recovery codes |
 
 Keep real customer data out of the development database.

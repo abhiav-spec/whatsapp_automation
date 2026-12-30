@@ -41,6 +41,9 @@ def require_role(*roles: Role, allow_temporary_password: bool = False) -> Callab
     return check
 
 
+AdminUser = Annotated[CurrentUser, Depends(require_role(Role.ADMIN))]
+
+
 @access_rule
 def public() -> None:
     """For the few APIs that work without a login. The API makes its own checks."""

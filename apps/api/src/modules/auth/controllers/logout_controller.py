@@ -2,10 +2,10 @@
 
 from fastapi import Request, Response
 
-from modules.auth.controllers.request_parts import Db
 from modules.auth.services.logout_service import logout
 from modules.auth.utils.session_util import clear_login_cookies
 from shared.constants.cookies import access_cookie, refresh_cookie
+from shared.database.session import Db
 from shared.middleware.portal import AppSettings, Portal
 from shared.middleware.rate_limit import client_ip
 
