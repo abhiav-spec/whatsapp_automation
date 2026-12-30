@@ -230,6 +230,7 @@ whatsapp-marketing/
 │   │   │   │   │   ├── cookies.py                              # Cookie names
 │   │   │   │   │   └── roles.py                                # admin, staff
 │   │   │   │   └── utils/
+│   │   │   │       ├── text_types.py                           # Name, email and search text, checked
 │   │   │   │       ├── token_util.py                           # Random tokens and their hashes
 │   │   │   │       ├── access_token_util.py                    # Create and read access tokens
 │   │   │   │       ├── csrf_util.py                            # CSRF token
@@ -289,33 +290,33 @@ whatsapp-marketing/
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
 │   │   │   │   │   │   ├── create_user_controller.py           # POST /users
+│   │   │   │   │   │   ├── get_user_activity_controller.py     # GET /users/{id}/activity
 │   │   │   │   │   │   ├── list_users_controller.py            # GET /users
-│   │   │   │   │   │   ├── update_user_controller.py           # PATCH /users/{id}
+│   │   │   │   │   │   ├── reset_otp_controller.py             # POST /users/{id}/reset-otp
 │   │   │   │   │   │   ├── reset_password_controller.py        # POST /users/{id}/reset-password
-│   │   │   │   │   │   └── get_user_activity_controller.py     # GET /users/{id}/activity
+│   │   │   │   │   │   └── update_user_controller.py           # PATCH /users/{id}
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── change_account_service.py           # Checks shared by every change
 │   │   │   │   │   │   ├── create_user_service.py
+│   │   │   │   │   │   ├── get_user_activity_service.py
 │   │   │   │   │   │   ├── list_users_service.py
-│   │   │   │   │   │   ├── update_user_service.py
+│   │   │   │   │   │   ├── reset_otp_service.py
 │   │   │   │   │   │   ├── reset_password_service.py
-│   │   │   │   │   │   └── get_user_activity_service.py
+│   │   │   │   │   │   └── update_user_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
 │   │   │   │   │   │   ├── create_user_repository.py
-│   │   │   │   │   │   ├── list_users_repository.py
-│   │   │   │   │   │   ├── update_user_repository.py
-│   │   │   │   │   │   ├── reset_password_repository.py
-│   │   │   │   │   │   └── get_user_activity_repository.py
+│   │   │   │   │   │   ├── find_user_repository.py             # Find and lock accounts by ID
+│   │   │   │   │   │   └── list_users_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   ├── create_user_validation.py
+│   │   │   │   │   │   ├── get_user_activity_validation.py
 │   │   │   │   │   │   ├── list_users_validation.py
-│   │   │   │   │   │   ├── update_user_validation.py
-│   │   │   │   │   │   └── get_user_activity_validation.py
+│   │   │   │   │   │   └── update_user_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
 │   │   │   │   │   │   ├── create_user_dto.py
-│   │   │   │   │   │   ├── list_users_dto.py
-│   │   │   │   │   │   ├── update_user_dto.py
+│   │   │   │   │   │   ├── get_user_activity_dto.py
 │   │   │   │   │   │   ├── reset_password_dto.py
-│   │   │   │   │   │   └── get_user_activity_dto.py
+│   │   │   │   │   │   └── user_dto.py                         # One account, without the password hash
 │   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
@@ -717,10 +718,12 @@ whatsapp-marketing/
 │   │   │   ├── factories.py                                    # Made-up users and a test browser
 │   │   │   ├── unit/                                           # No database needed
 │   │   │   │   ├── modules/auth/                               # OTP, passwords and cookies
+│   │   │   │   ├── modules/users/                              # Temporary password
 │   │   │   │   └── shared/                                     # Access token, CSRF, limits and settings
 │   │   │   ├── integration/                                    # The real API with a real database
 │   │   │   │   ├── modules/auth/                               # Login, OTP, tokens, sessions, roles, passwords
 │   │   │   │   ├── modules/health/
+│   │   │   │   ├── modules/users/                              # Who may use it, create, list, change, activity
 │   │   │   │   └── test_database.py                            # Migration and schema document match
 │   │   │   └── fake_meta/                                      # Pretend WhatsApp server
 │   │   │       └── server.py

@@ -73,6 +73,7 @@ class Browser:
     def __init__(self, address: str, portal: str) -> None:
         self.portal = portal
         self.csrf = ""
+        self.user: SavedUser | None = None
         self.http = httpx.Client(
             base_url=address + "/api/v1",
             headers={"X-Portal": portal, "Origin": ORIGINS[portal]},
@@ -85,6 +86,9 @@ class Browser:
     def post(self, path: str, body: dict | None = None, **extra) -> httpx.Response:
         headers = {"X-CSRF-Token": self.csrf, **extra.pop("headers", {})}
         return self.http.post(path, json=body, headers=headers, **extra)
+
+    def patch(self, path: str, body: dict, **extra) -> httpx.Response:
+        return self.http.patch(path, json=body, headers={"X-CSRF-Token": self.csrf}, **extra)
 
     def login(self, email: str, password: str = PASSWORD) -> httpx.Response:
         answer = self.post("/auth/login", {"email": email, "password": password})
@@ -105,6 +109,18 @@ class Browser:
 
     def is_logged_in(self) -> bool:
         return self.get("/auth/me").status_code == 200
+
+
+def wait_for_locks(db: Database, count: int) -> None:
+    """Wait until this many requests are stopped at a database lock, so that they really overlap."""
+    query = (
+        "select count(*) from pg_stat_activity"
+        " where datname = current_database() and wait_event_type = 'Lock'"
+    )
+    stop_at = time.monotonic() + 10
+    while db.one(query) < count:
+        assert time.monotonic() < stop_at, "The requests did not overlap"
+        time.sleep(0.01)
 
 
 def otp_code(secret: str, steps_ahead: int = 0) -> str:

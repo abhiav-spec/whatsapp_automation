@@ -17,7 +17,7 @@ import psycopg
 import pytest
 import uvicorn
 from cryptography.fernet import Fernet
-from factories import Browser, Database
+from factories import Browser, Database, save_user
 from fastapi import Depends, FastAPI
 from sqlalchemy.engine import make_url
 
@@ -75,7 +75,11 @@ def app(database_url: str) -> FastAPI:
     for role in Role:
         rule = Depends(require_role(role))
         app.add_api_route(
-            f"/api/v1/test/{role}-only", lambda: "ok", methods=["GET", "POST"], dependencies=[rule]
+            f"/api/v1/test/{role}-only",
+            lambda: "ok",
+            methods=["GET", "POST"],
+            dependencies=[rule],
+            include_in_schema=False,
         )
     return app
 
@@ -115,3 +119,22 @@ def open_browser(address: str, db: Database) -> Iterator[Callable[[str], Browser
     yield open_one
     for browser in browsers:
         browser.http.close()
+
+
+@pytest.fixture
+def admin(db: Database, open_browser: Callable[[str], Browser]) -> Browser:
+    """The browser of an admin who has finished the login."""
+    return log_in_admin(db, open_browser, "admin@example.com")
+
+
+def log_in_admin(db: Database, open_browser: Callable[[str], Browser], email: str) -> Browser:
+    browser = open_browser("admin")
+    browser.user = save_user(db, Role.ADMIN, email=email)
+    browser.login(email)
+    browser.set_up_otp()
+    return browser
+
+
+@pytest.fixture
+def new_admin(db: Database, open_browser: Callable[[str], Browser]) -> Callable[[str], Browser]:
+    return lambda email: log_in_admin(db, open_browser, email)

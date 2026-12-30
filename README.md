@@ -2,7 +2,7 @@
 
 Sends approved marketing messages to customers who gave consent, replies to them automatically, and reports the results.
 
-**Status:** the database and login work. Most other files hold a one-line description and no code yet. To run it, see [docs/guides/local-setup.md](docs/guides/local-setup.md).
+**Status:** the database, login and staff accounts work. Most other files hold a one-line description and no code yet. To run it, see [docs/guides/local-setup.md](docs/guides/local-setup.md).
 
 | Folder | Contents |
 | --- | --- |

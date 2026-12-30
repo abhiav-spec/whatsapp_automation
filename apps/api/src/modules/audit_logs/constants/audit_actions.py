@@ -12,5 +12,8 @@ class AuditAction(StrEnum):
     OTP_SET_UP = "auth.otp_set_up"
     RECOVERY_CODE_USED = "auth.recovery_code_used"
     USER_CREATED = "user.created"
+    USER_RENAMED = "user.renamed"
+    USER_DISABLED = "user.disabled"
+    USER_ENABLED = "user.enabled"
     PASSWORD_RESET = "user.password_reset"  # noqa: S105 - a name, not a password
     OTP_RESET = "user.otp_reset"

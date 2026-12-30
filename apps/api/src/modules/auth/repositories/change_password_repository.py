@@ -10,7 +10,9 @@ from shared.database.models.user import LoginChallenge, User, UserSession
 
 
 async def lock_user(db: AsyncSession, user_id: UUID) -> User | None:
-    return await db.scalar(select(User).where(User.id == user_id).with_for_update(key_share=True))
+    query = select(User).where(User.id == user_id).with_for_update(key_share=True)
+    # populate_existing: read the row again, even if this request has already loaded it.
+    return await db.scalar(query, execution_options={"populate_existing": True})
 
 
 async def end_all_logins(db: AsyncSession, user_id: UUID, now: datetime, keep: UUID | None = None) -> None:

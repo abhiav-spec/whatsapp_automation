@@ -2,10 +2,10 @@
 
 from fastapi import Request
 
-from modules.auth.controllers.request_parts import Db
 from modules.auth.dto.setup_otp_dto import SetupOtpDto
 from modules.auth.services.setup_otp_service import setup_otp
 from shared.constants.cookies import challenge_cookie
+from shared.database.session import Db
 from shared.middleware.portal import AppSettings, Portal
 
 

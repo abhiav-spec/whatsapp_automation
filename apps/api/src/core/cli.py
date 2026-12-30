@@ -22,11 +22,11 @@ from sqlalchemy.exc import ProgrammingError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.admin_commands import create_first_admin, reset_otp, reset_password
-from modules.auth.validations.login_validation import Email
 from shared.config.settings import ENV_FILE, get_database_settings
 from shared.database.engine import create_engine
 from shared.database.health import DatabaseHealth, check_database
 from shared.errors.app_errors import AppError
+from shared.utils.text_types import Email
 
 # Part of the server's message -> what to do. The first match is used.
 HINTS = (

@@ -2,11 +2,12 @@
 
 from fastapi import Request, Response
 
-from modules.auth.controllers.request_parts import Db, finish_login, get_client
+from modules.auth.controllers.request_parts import finish_login, get_client
 from modules.auth.dto.login_dto import LoginDto
 from modules.auth.services.login_service import OtpNeeded, login
 from modules.auth.utils.session_util import set_challenge_cookie
 from modules.auth.validations.login_validation import LoginInput
+from shared.database.session import Db
 from shared.middleware.portal import AppSettings, Portal
 
 

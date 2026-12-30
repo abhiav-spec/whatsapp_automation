@@ -2,20 +2,10 @@
 
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
 
 from modules.auth.constants.session_constants import MAX_PASSWORD_LENGTH
-
-Email = Annotated[
-    str,
-    StringConstraints(
-        strip_whitespace=True,
-        to_lower=True,
-        max_length=254,
-        pattern=r"^[^@\s\x00-\x1f]+@[^@\s\x00-\x1f]+\.[^@\s\x00-\x1f]+$",
-    ),
-    Field(examples=["name@example.com"]),
-]
+from shared.utils.text_types import Email
 
 
 def _must_be_readable(password: SecretStr) -> SecretStr:

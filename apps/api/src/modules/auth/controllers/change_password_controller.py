@@ -3,9 +3,9 @@
 from fastapi import Request
 
 from modules.auth.controllers.get_current_user_controller import AnyUser
-from modules.auth.controllers.request_parts import Db
 from modules.auth.services.change_password_service import change_password
 from modules.auth.validations.change_password_validation import ChangePasswordInput
+from shared.database.session import Db
 from shared.middleware.rate_limit import client_ip
 
 
