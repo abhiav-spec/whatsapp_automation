@@ -10,13 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from modules.consent.services.list_consent_history_service import list_consent_history
 from modules.contacts.repositories.contact_tags_repository import tags_of
 from modules.contacts.repositories.get_contact_repository import find_contact
+from modules.contacts.services.lock_contact_service import ContactNotFound
 from shared.database.models.consent import ConsentEvent
 from shared.database.models.contact import Contact, Tag
-from shared.errors.app_errors import NotFound
-
-
-class ContactNotFound(NotFound):
-    message = "This customer does not exist or was erased."
 
 
 @dataclass(frozen=True)

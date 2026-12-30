@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
+from itertools import count
 from pathlib import Path
 
 import psycopg
@@ -103,7 +104,7 @@ def address(app: FastAPI) -> Iterator[str]:
 @pytest.fixture
 def db(database_url: str, app: FastAPI) -> Iterator[Database]:
     database = Database(database_url)
-    database.rows("truncate users, alerts, audit_logs, contacts, tags, suppressed_phones cascade")
+    database.rows("truncate users, alerts, audit_logs, contacts, tags, suppressed_phones, templates cascade")
     app.state.rate_limiter = RateLimiter()
     yield database
     database.close()
@@ -148,3 +149,21 @@ def staff(db: Database, open_browser: Callable[[str], Browser]) -> Browser:
     browser.user = save_user(db)
     browser.login(browser.user.email)
     return browser
+
+
+@pytest.fixture
+def add_contact(staff: Browser) -> Callable[..., dict]:
+    """Add a made-up customer through the API."""
+    numbers = count(9000000001)
+
+    def add(**details) -> dict:
+        answer = staff.post("/contacts", {"phone": str(next(numbers)), **details})
+        assert answer.status_code == 201, answer.text
+        return answer.json()
+
+    return add
+
+
+@pytest.fixture
+def add_tag(staff: Browser) -> Callable[[str], str]:
+    return lambda name: staff.post("/tags", {"name": name}).json()["id"]

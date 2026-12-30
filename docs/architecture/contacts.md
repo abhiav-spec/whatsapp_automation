@@ -166,6 +166,6 @@ With 70,000 made-up customers, a search took under 0.1 seconds and an export 2.3
 | --- | --- |
 | `modules/contacts` | The six customer APIs, one file per layer |
 | `modules/tags` | The two tag APIs, and a check other modules use |
-| `modules/consent` | For now only the consent history |
+| `modules/consent` | Consent and its history, explained in [consent.md](consent.md) |
 | `shared/utils/phone_util.py` | Number cleaning |
 | `shared/utils/csv_util.py` | Safe CSV files |

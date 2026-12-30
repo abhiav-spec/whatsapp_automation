@@ -25,6 +25,13 @@ TagName = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=50, pattern=NO_CONTROL_CHARACTERS),
 ]
+Note = Annotated[
+    str,
+    # Like the others, but new lines and tabs are allowed.
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=500, pattern=r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$"
+    ),
+]
 SearchText = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=100, pattern=NO_CONTROL_CHARACTERS)
 ]
