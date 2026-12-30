@@ -890,6 +890,7 @@ whatsapp-marketing/
 │   │   ├── trd.md
 │   │   ├── auth.md                                             # How the login works
 │   │   ├── users.md                                            # How staff accounts work
+│   │   ├── contacts.md                                         # How customers and tags work
 │   │   └── folder-structure.md                                 # This document
 │   ├── database/
 │   │   ├── erd.md
