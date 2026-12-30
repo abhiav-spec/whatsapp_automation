@@ -46,10 +46,11 @@ class Settings(DatabaseSettings):
     environment: Literal["development", "production"] = "development"
     jwt_secret: SecretStr
     otp_encryption_key: SecretStr
+    phone_hash_secret: SecretStr
     admin_portal_origin: str = "http://localhost:5173"
     staff_portal_origin: str = "http://localhost:5174"
 
-    @field_validator("jwt_secret")
+    @field_validator("jwt_secret", "phone_hash_secret")
     @classmethod
     def must_be_long(cls, value: SecretStr) -> SecretStr:
         if len(value.get_secret_value()) < 43:

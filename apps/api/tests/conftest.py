@@ -35,6 +35,7 @@ def make_settings(**changes) -> Settings:
         "database_url": "postgresql://nobody@localhost/nothing_test",
         "jwt_secret": secrets.token_urlsafe(48),
         "otp_encryption_key": Fernet.generate_key().decode(),
+        "phone_hash_secret": secrets.token_urlsafe(48),
         "environment": "development",
         "admin_portal_origin": "http://localhost:5173",
         "staff_portal_origin": "http://localhost:5174",
@@ -102,7 +103,7 @@ def address(app: FastAPI) -> Iterator[str]:
 @pytest.fixture
 def db(database_url: str, app: FastAPI) -> Iterator[Database]:
     database = Database(database_url)
-    database.rows("truncate users, alerts, audit_logs cascade")
+    database.rows("truncate users, alerts, audit_logs, contacts, tags, suppressed_phones cascade")
     app.state.rate_limiter = RateLimiter()
     yield database
     database.close()
@@ -138,3 +139,12 @@ def log_in_admin(db: Database, open_browser: Callable[[str], Browser], email: st
 @pytest.fixture
 def new_admin(db: Database, open_browser: Callable[[str], Browser]) -> Callable[[str], Browser]:
     return lambda email: log_in_admin(db, open_browser, email)
+
+
+@pytest.fixture
+def staff(db: Database, open_browser: Callable[[str], Browser]) -> Browser:
+    """The browser of a logged-in staff member."""
+    browser = open_browser("staff")
+    browser.user = save_user(db)
+    browser.login(browser.user.email)
+    return browser

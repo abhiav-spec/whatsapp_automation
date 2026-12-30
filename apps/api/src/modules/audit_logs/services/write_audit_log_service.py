@@ -16,7 +16,7 @@ def write_audit_log(
     *,
     user_id: UUID | None,
     record_type: str,
-    record_id: UUID,
+    record_id: UUID | None = None,
     ip_address: str | None = None,
     details: dict[str, Any] | None = None,
 ) -> None:
@@ -25,7 +25,7 @@ def write_audit_log(
         user_id=user_id,
         action=action.value,
         record_type=record_type,
-        record_id=str(record_id),
+        record_id=str(record_id) if record_id else None,
         ip_address=ip_address,
         details=details or {},
     )

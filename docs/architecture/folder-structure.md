@@ -183,6 +183,7 @@ whatsapp-marketing/
 │   │   │   │   │   ├── engine.py                               # Connection pool
 │   │   │   │   │   ├── session.py                              # One session per request or task
 │   │   │   │   │   ├── health.py                               # Database check
+│   │   │   │   │   ├── errors.py                               # Which database rule refused a change
 │   │   │   │   │   └── models/                                 # SQLAlchemy models, all 24 tables
 │   │   │   │   │       ├── base.py                             # ID and time columns
 │   │   │   │   │       ├── user.py                             # users, sessions, tokens, OTP
@@ -227,6 +228,7 @@ whatsapp-marketing/
 │   │   │   │   │   ├── error_dto.py
 │   │   │   │   │   └── page_dto.py                             # Lists with pages
 │   │   │   │   ├── constants/
+│   │   │   │   │   ├── consent.py                              # none, granted, opted_out
 │   │   │   │   │   ├── cookies.py                              # Cookie names
 │   │   │   │   │   └── roles.py                                # admin, staff
 │   │   │   │   └── utils/
@@ -326,46 +328,44 @@ whatsapp-marketing/
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
 │   │   │   │   │   │   ├── create_contact_controller.py        # POST /contacts
-│   │   │   │   │   │   ├── list_contacts_controller.py         # GET /contacts
-│   │   │   │   │   │   ├── get_contact_controller.py           # GET /contacts/{id}
-│   │   │   │   │   │   ├── update_contact_controller.py        # PATCH /contacts/{id}
+│   │   │   │   │   │   ├── erase_contact_controller.py         # DELETE /contacts/{id}
 │   │   │   │   │   │   ├── export_contacts_controller.py       # GET /contacts/export
-│   │   │   │   │   │   └── erase_contact_controller.py         # DELETE /contacts/{id}
+│   │   │   │   │   │   ├── get_contact_controller.py           # GET /contacts/{id}
+│   │   │   │   │   │   ├── list_contacts_controller.py         # GET /contacts
+│   │   │   │   │   │   └── update_contact_controller.py        # PATCH /contacts/{id}
 │   │   │   │   │   ├── services/                               # Business rules
 │   │   │   │   │   │   ├── create_contact_service.py
-│   │   │   │   │   │   ├── list_contacts_service.py
-│   │   │   │   │   │   ├── get_contact_service.py
-│   │   │   │   │   │   ├── update_contact_service.py
+│   │   │   │   │   │   ├── erase_contact_service.py
 │   │   │   │   │   │   ├── export_contacts_service.py
-│   │   │   │   │   │   └── erase_contact_service.py
+│   │   │   │   │   │   ├── get_contact_service.py
+│   │   │   │   │   │   ├── list_contacts_service.py
+│   │   │   │   │   │   └── update_contact_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── contact_tags_repository.py          # Tags of customers
 │   │   │   │   │   │   ├── create_contact_repository.py
-│   │   │   │   │   │   ├── list_contacts_repository.py
-│   │   │   │   │   │   ├── get_contact_repository.py
-│   │   │   │   │   │   ├── update_contact_repository.py
-│   │   │   │   │   │   ├── export_contacts_repository.py
-│   │   │   │   │   │   └── erase_contact_repository.py
+│   │   │   │   │   │   ├── erase_contact_repository.py
+│   │   │   │   │   │   ├── get_contact_repository.py           # Find or lock one customer
+│   │   │   │   │   │   └── list_contacts_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── contact_filters.py                  # Shared by the list and the export
 │   │   │   │   │   │   ├── create_contact_validation.py
 │   │   │   │   │   │   ├── list_contacts_validation.py
-│   │   │   │   │   │   ├── update_contact_validation.py
-│   │   │   │   │   │   └── export_contacts_validation.py
+│   │   │   │   │   │   └── update_contact_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │   │   ├── create_contact_dto.py
-│   │   │   │   │   │   ├── list_contacts_dto.py
-│   │   │   │   │   │   ├── get_contact_dto.py
-│   │   │   │   │   │   └── update_contact_dto.py
+│   │   │   │   │   │   ├── contact_dto.py                      # One customer in a list
+│   │   │   │   │   │   └── get_contact_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   └── utils/                                  # Small helpers
-│   │   │   │   │       └── phone_hash_util.py                  # One-way hash for erased opt-outs
+│   │   │   │   │       └── phone_hash_util.py                  # Recognise an erased number again
 │   │   │   │   ├── tags/                                       # Customer groups
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
 │   │   │   │   │   │   ├── create_tag_controller.py            # POST /tags
 │   │   │   │   │   │   └── list_tags_controller.py             # GET /tags
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── check_tags_service.py               # Used by other modules
 │   │   │   │   │   │   ├── create_tag_service.py
 │   │   │   │   │   │   └── list_tags_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
@@ -374,8 +374,7 @@ whatsapp-marketing/
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   └── create_tag_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │   │   ├── create_tag_dto.py
-│   │   │   │   │   │   └── list_tags_dto.py
+│   │   │   │   │   │   └── tag_dto.py                          # One tag and its number of customers
 │   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
@@ -414,10 +413,12 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── record_opt_out_controller.py        # POST /contacts/{id}/opt-out
 │   │   │   │   │   │   └── reverse_opt_out_controller.py       # POST /contacts/{id}/reverse-opt-out
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── list_consent_history_service.py     # Used by the contacts module
 │   │   │   │   │   │   ├── record_consent_service.py
 │   │   │   │   │   │   ├── record_opt_out_service.py
 │   │   │   │   │   │   └── reverse_opt_out_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── list_consent_events_repository.py   # Consent history
 │   │   │   │   │   │   ├── record_consent_repository.py
 │   │   │   │   │   │   ├── record_opt_out_repository.py
 │   │   │   │   │   │   └── reverse_opt_out_repository.py
@@ -719,10 +720,12 @@ whatsapp-marketing/
 │   │   │   ├── unit/                                           # No database needed
 │   │   │   │   ├── modules/auth/                               # OTP, passwords and cookies
 │   │   │   │   ├── modules/users/                              # Temporary password
-│   │   │   │   └── shared/                                     # Access token, CSRF, limits and settings
+│   │   │   │   └── shared/                                     # Access token, CSRF, limits and settings, phones, CSV
 │   │   │   ├── integration/                                    # The real API with a real database
 │   │   │   │   ├── modules/auth/                               # Login, OTP, tokens, sessions, roles, passwords
 │   │   │   │   ├── modules/health/
+│   │   │   │   ├── modules/contacts/                           # Create, find, change, export, erase
+│   │   │   │   ├── modules/tags/                               # Create and list
 │   │   │   │   ├── modules/users/                              # Who may use it, create, list, change, activity
 │   │   │   │   └── test_database.py                            # Migration and schema document match
 │   │   │   └── fake_meta/                                      # Pretend WhatsApp server

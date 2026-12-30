@@ -17,3 +17,7 @@ class AuditAction(StrEnum):
     USER_ENABLED = "user.enabled"
     PASSWORD_RESET = "user.password_reset"  # noqa: S105 - a name, not a password
     OTP_RESET = "user.otp_reset"
+    CONTACT_CREATED = "contact.created"
+    CONTACT_UPDATED = "contact.updated"
+    CONTACTS_EXPORTED = "contact.exported"  # contact.erase is written by the database itself
+    TAG_CREATED = "tag.created"
