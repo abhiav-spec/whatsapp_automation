@@ -18,23 +18,32 @@ jobs:
     name: Backend
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres: # an empty database, deleted after every run
+        image: postgres:18
+        env:
+          POSTGRES_DB: whatsapp_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install the backend
-        run: pip install ./apps/api ruff==0.8.4 pytest==8.3.4
+        run: pip install -e "./apps/api[test]" ruff==0.8.4
       - name: Lint
         run: ruff check apps/api
+      - name: Check the code layout
+        run: ruff format --check apps/api
       - name: Tests
         working-directory: apps/api
-        run: |
-          if find tests -name 'test_*.py' | grep -q .; then
-            pytest
-          else
-            echo "::notice::No backend tests yet. They are added after the auth module."
-          fi
+        env:
+          TEST_DATABASE_URL: postgresql://postgres@localhost:5432/whatsapp_test
+        run: python -m pytest
 
   frontend:
     name: Frontend
