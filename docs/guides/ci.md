@@ -16,7 +16,7 @@ A new push to a pull request cancels the older run, so you only wait for the lat
 
 | Check | File | What it does | Fails when |
 | --- | --- | --- | --- |
-| Backend | `ci.yml` | Installs `apps/api`, runs `ruff`, then runs `pytest` if test files exist | Packages do not install, or a code or test error is found |
+| Backend | `ci.yml` | Installs `apps/api`, runs `ruff`, then runs every test with an empty PostgreSQL 18 | Packages do not install, or a code or test error is found |
 | Frontend | `ci.yml` | Runs `npm ci` and builds both portals | The build breaks, or `package-lock.json` is missing or out of date |
 | Config | `ci.yml` | Checks every `.env.example`, and that no `.env` file is in Git | A real value, a repeated setting, a badly written line or a committed `.env` file is found |
 | Secret scan | `ci.yml` | Runs gitleaks over the whole Git history | A password or token is found in any commit |
@@ -46,8 +46,27 @@ From the main project folder:
 ```bash
 pip install ruff==0.8.4
 ruff check apps/api
+ruff format --check apps/api
 git ls-files '*.env.example' | xargs python3 infrastructure/check_env.py --lint
 ```
+
+### Run the backend tests
+
+In `apps/api`, with `.venv` active:
+
+```bash
+pip install -e ".[test]"
+python -m pytest
+```
+
+Without a test database, only the tests that need no database run. For all of them, start an empty PostgreSQL with Docker:
+
+```bash
+docker run -d --name wa-test -p 5433:5432 -e POSTGRES_DB=whatsapp_test -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18
+TEST_DATABASE_URL=postgresql://postgres@localhost:5433/whatsapp_test python -m pytest
+```
+
+The tests delete everything in that database, so they refuse any database whose name does not end in `_test`. They never read `.env`. Never use the Neon database here.
 
 ## When a check fails
 
@@ -57,7 +76,8 @@ git ls-files '*.env.example' | xargs python3 infrastructure/check_env.py --lint
 
 | Check | Usual cause | Fix |
 | --- | --- | --- |
-| Backend | A code style error | Run `ruff check apps/api`; `ruff check --fix apps/api` repairs simple ones |
+| Backend | A code style error | Run `ruff check --fix apps/api` and `ruff format apps/api` |
+| Backend | A failed test | Read the `FAILED` lines at the end of the log. Fix the code, not the test, unless the rule itself changed |
 | Frontend | The lock file does not match `package.json` | Run `npm install`, then commit `package-lock.json` |
 | Config | A real value in `.env.example` | Leave the value blank and keep the real one in `.env` |
 | Secret scan | A password or token was committed | See below |

@@ -713,12 +713,15 @@ whatsapp-marketing/
 │   │   │       ├── 0001_initial_schema.sql
 │   │   │       └── 0001_initial_schema.py                      # The 24 tables and their rules
 │   │   ├── tests/
-│   │   │   ├── conftest.py                                     # Shared test setup
-│   │   │   ├── factories.py                                    # Made-up test data
-│   │   │   ├── unit/                                           # Services and utils, module by module
-│   │   │   │   └── modules/
-│   │   │   ├── integration/                                    # APIs with a real database and queue
-│   │   │   │   └── modules/
+│   │   │   ├── conftest.py                                     # Starts the API and the test database
+│   │   │   ├── factories.py                                    # Made-up users and a test browser
+│   │   │   ├── unit/                                           # No database needed
+│   │   │   │   ├── modules/auth/                               # OTP, passwords and cookies
+│   │   │   │   └── shared/                                     # Access token, CSRF, limits and settings
+│   │   │   ├── integration/                                    # The real API with a real database
+│   │   │   │   ├── modules/auth/                               # Login, OTP, tokens, sessions, roles, passwords
+│   │   │   │   ├── modules/health/
+│   │   │   │   └── test_database.py                            # Migration and schema document match
 │   │   │   └── fake_meta/                                      # Pretend WhatsApp server
 │   │   │       └── server.py
 │   │   ├── pyproject.toml                                      # Packages and tool settings

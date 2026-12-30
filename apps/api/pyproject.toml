@@ -19,6 +19,9 @@ dependencies = [
     "uvicorn[standard]>=0.32,<1",
 ]
 
+[project.optional-dependencies]
+test = ["httpx>=0.27,<1", "pytest>=8.4,<10"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
@@ -30,3 +33,11 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Security"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"] # assert, and made-up passwords
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+addopts = "--import-mode=importlib -ra"
