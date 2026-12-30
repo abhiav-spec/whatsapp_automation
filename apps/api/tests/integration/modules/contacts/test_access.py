@@ -1,4 +1,4 @@
-"""Who may use the contacts and tags APIs."""
+"""Who may use the contacts, consent and tags APIs."""
 
 from uuid import uuid4
 
@@ -10,10 +10,16 @@ FOR_ALL = [
     ("GET", "/contacts"),
     ("GET", "/contacts/{id}"),
     ("PATCH", "/contacts/{id}"),
+    ("POST", "/contacts/{id}/consent"),
+    ("POST", "/contacts/{id}/opt-out"),
     ("POST", "/tags"),
     ("GET", "/tags"),
 ]
-FOR_ADMINS = [("GET", "/contacts/export"), ("DELETE", "/contacts/{id}")]
+FOR_ADMINS = [
+    ("GET", "/contacts/export"),
+    ("DELETE", "/contacts/{id}"),
+    ("POST", "/contacts/{id}/reverse-opt-out"),
+]
 
 
 @pytest.mark.parametrize(("method", "path"), FOR_ALL + FOR_ADMINS)
@@ -24,7 +30,7 @@ def test_nobody_gets_in_without_a_login(open_browser, method, path):
 
 
 @pytest.mark.parametrize(("method", "path"), FOR_ADMINS)
-def test_staff_cannot_export_or_erase(db, staff, add_contact, method, path):
+def test_staff_cannot_use_the_admin_apis(db, staff, add_contact, method, path):
     contact = add_contact()
     path = path.replace("{id}", contact["id"])
     answer = staff.http.request(method, path, headers={"X-CSRF-Token": staff.csrf})
@@ -40,7 +46,9 @@ def test_admins_can_do_everything_staff_can(admin):
     assert admin.get("/tags").status_code == 200
 
 
-@pytest.mark.parametrize("path", ["/contacts", "/tags"])
+@pytest.mark.parametrize(
+    "path", ["/contacts", "/tags", f"/contacts/{uuid4()}/consent", f"/contacts/{uuid4()}/opt-out"]
+)
 def test_changes_need_the_csrf_token(staff, path):
     staff.csrf = ""
     assert error_code(staff.post(path, {})) == "csrf_failed"
@@ -60,5 +68,8 @@ def test_an_unknown_customer_is_not_found(admin):
     path = f"/contacts/{uuid4()}"
     assert admin.get(path).status_code == 404
     assert admin.patch(path, {"name": "Asha"}).status_code == 404
+    details = {"source": "website", "proof_note": "x"}
+    for action in ("consent", "opt-out", "reverse-opt-out"):
+        assert admin.post(f"{path}/{action}", details).status_code == 404
     answer = admin.http.delete(path, headers={"X-CSRF-Token": admin.csrf})
     assert answer.status_code == 404

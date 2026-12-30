@@ -1,1 +1,0 @@
-"""Record opt out dto."""

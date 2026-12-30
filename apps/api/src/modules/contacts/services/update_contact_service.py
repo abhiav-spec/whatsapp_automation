@@ -8,8 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from modules.audit_logs.constants.audit_actions import AuditAction
 from modules.audit_logs.services.write_audit_log_service import write_audit_log
 from modules.contacts.repositories.contact_tags_repository import add_tags, remove_tags, tags_of
-from modules.contacts.repositories.get_contact_repository import find_contact
-from modules.contacts.services.get_contact_service import ContactNotFound
+from modules.contacts.services.lock_contact_service import lock_contact
 from modules.contacts.validations.update_contact_validation import UpdateContactInput
 from modules.tags.services.check_tags_service import check_tags_exist
 from shared.database.models.contact import Contact, Tag
@@ -20,9 +19,7 @@ async def update_contact(
     db: AsyncSession, user: CurrentUser, contact_id: UUID, change: UpdateContactInput, ip: str | None
 ) -> tuple[Contact, Sequence[Tag]]:
     async with db.begin():
-        contact = await find_contact(db, contact_id, lock=True)
-        if contact is None:
-            raise ContactNotFound
+        contact = await lock_contact(db, contact_id)
         changed = []
         if "name" in change.model_fields_set and change.name != contact.name:
             contact.name = change.name

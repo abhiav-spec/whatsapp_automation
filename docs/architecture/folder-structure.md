@@ -339,6 +339,7 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── export_contacts_service.py
 │   │   │   │   │   │   ├── get_contact_service.py
 │   │   │   │   │   │   ├── list_contacts_service.py
+│   │   │   │   │   │   ├── lock_contact_service.py             # Used by the consent module too
 │   │   │   │   │   │   └── update_contact_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
 │   │   │   │   │   │   ├── contact_tags_repository.py          # Tags of customers
@@ -413,25 +414,23 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── record_opt_out_controller.py        # POST /contacts/{id}/opt-out
 │   │   │   │   │   │   └── reverse_opt_out_controller.py       # POST /contacts/{id}/reverse-opt-out
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── add_consent_event_service.py        # Save the event and the audit log
 │   │   │   │   │   │   ├── list_consent_history_service.py     # Used by the contacts module
 │   │   │   │   │   │   ├── record_consent_service.py
 │   │   │   │   │   │   ├── record_opt_out_service.py
 │   │   │   │   │   │   └── reverse_opt_out_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
-│   │   │   │   │   │   ├── list_consent_events_repository.py   # Consent history
-│   │   │   │   │   │   ├── record_consent_repository.py
-│   │   │   │   │   │   ├── record_opt_out_repository.py
-│   │   │   │   │   │   └── reverse_opt_out_repository.py
+│   │   │   │   │   │   ├── add_consent_event_repository.py     # Add one event
+│   │   │   │   │   │   └── list_consent_events_repository.py   # Consent history
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── consent_event_input.py              # Fields shared by the three APIs
 │   │   │   │   │   │   ├── record_consent_validation.py
 │   │   │   │   │   │   ├── record_opt_out_validation.py
 │   │   │   │   │   │   └── reverse_opt_out_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │   │   ├── record_consent_dto.py
-│   │   │   │   │   │   ├── record_opt_out_dto.py
-│   │   │   │   │   │   └── reverse_opt_out_dto.py
+│   │   │   │   │   │   └── consent_dto.py                      # The new consent status
 │   │   │   │   │   ├── constants/                              # Fixed values
-│   │   │   │   │   │   └── consent_sources.py                  # billing_form, website, whatsapp_reply...
+│   │   │   │   │   │   └── consent_sources.py                  # billing_form, website, phone_call...
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   └── utils/                                  # Small helpers
@@ -725,6 +724,7 @@ whatsapp-marketing/
 │   │   │   │   ├── modules/auth/                               # Login, OTP, tokens, sessions, roles, passwords
 │   │   │   │   ├── modules/health/
 │   │   │   │   ├── modules/contacts/                           # Create, find, change, export, erase
+│   │   │   │   ├── modules/consent/                            # Agree, STOP, undo a STOP
 │   │   │   │   ├── modules/tags/                               # Create and list
 │   │   │   │   ├── modules/users/                              # Who may use it, create, list, change, activity
 │   │   │   │   └── test_database.py                            # Migration and schema document match
@@ -891,6 +891,7 @@ whatsapp-marketing/
 │   │   ├── auth.md                                             # How the login works
 │   │   ├── users.md                                            # How staff accounts work
 │   │   ├── contacts.md                                         # How customers and tags work
+│   │   ├── consent.md                                          # How permission and STOP work
 │   │   └── folder-structure.md                                 # This document
 │   ├── database/
 │   │   ├── erd.md
