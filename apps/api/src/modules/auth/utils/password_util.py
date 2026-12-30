@@ -19,7 +19,10 @@ def _hash_of_nothing() -> str:
 def _matches(password_hash: str | None, password: str) -> bool:
     try:
         # Without an account, the same work is still done, so the time taken gives no hint.
-        return _hasher.verify(password_hash or _hash_of_nothing(), password) and password_hash is not None
+        if password_hash is None:
+            _hasher.verify(_hash_of_nothing(), password)
+            return False
+        return _hasher.verify(password_hash, password)
     except (VerificationError, InvalidHashError):
         return False
 
