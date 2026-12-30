@@ -885,6 +885,8 @@ whatsapp-marketing/
 │   │   └── app-flow.md
 │   ├── architecture/
 │   │   ├── trd.md
+│   │   ├── auth.md                                             # How the login works
+│   │   ├── users.md                                            # How staff accounts work
 │   │   └── folder-structure.md                                 # This document
 │   ├── database/
 │   │   ├── erd.md
@@ -896,6 +898,7 @@ whatsapp-marketing/
 │       ├── meta-setup.md                                       # App, test number and webhook
 │       ├── add-new-api.md                                      # The steps in section 2
 │       ├── ci.md                                               # The automatic checks and how to fix them
+│       ├── auth-testing-handbook.md                            # Testing a login system, general reference
 │       └── runbook.md                                          # What to do when something fails
 ├── e2e/                                                        # Full journeys in a real browser (Playwright)
 │   ├── playwright.config.ts

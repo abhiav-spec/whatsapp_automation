@@ -2,6 +2,8 @@
 
 CI (continuous integration) checks the code automatically on GitHub. Five checks run on every pull request, and all five must pass before it is merged. The working rules are in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
+For how to test a login system in general, see the [auth testing handbook](auth-testing-handbook.md).
+
 ## When it runs
 
 | Event | CI | Package |
