@@ -5,10 +5,11 @@ import re
 from contextvars import ContextVar
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
-PHONE = re.compile(r"(?<![\w-])\+?\d[\d ()-]{7,16}(\d{4})(?![\w-])")
+PHONE = re.compile(r"(?<![\w-])\+?\d[\d ()-]{5,16}(\d{4})(?![\w-])")
 
 # PostgreSQL adds the full row to some errors: "DETAIL:  Failing row contains (...)"
 ROW_DETAIL = re.compile(r"^DETAIL:.*$", re.MULTILINE)
+QUERY = re.compile(r"\?\S*")
 
 
 def hide_phones(text: str) -> str:
@@ -19,6 +20,9 @@ class SafeFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         record.request_id = request_id_var.get() or "-"
         record.message = record.getMessage()
+        if record.name == "uvicorn.access":
+            # A search can hold a customer's name or number, so the part after ? is never logged.
+            record.message = QUERY.sub("", record.message)
         line = f"{self.formatTime(record)} {record.levelname} [{record.request_id}] {record.name}: "
         line += hide_phones(record.message)
         if record.exc_info:

@@ -42,6 +42,7 @@ def require_role(*roles: Role, allow_temporary_password: bool = False) -> Callab
 
 
 AdminUser = Annotated[CurrentUser, Depends(require_role(Role.ADMIN))]
+AnyUser = Annotated[CurrentUser, Depends(require_role(Role.ADMIN, Role.STAFF))]
 
 
 @access_rule

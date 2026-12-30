@@ -160,7 +160,7 @@ If the only admin loses the password or phone, use `reset-password` or `reset-ot
 
 ## Tests
 
-72 of the 298 backend tests cover this module, and CI runs all of them on every pull request. They are in `apps/api/tests`, in the `modules/users` folders.
+72 backend tests cover this module, and CI runs them on every pull request. They are in `apps/api/tests`, in the `modules/users` folders.
 
 | Test file | What it proves |
 | --- | --- |

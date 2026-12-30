@@ -9,6 +9,7 @@ from modules.auth.services.manage_account_service import hash_new_password
 from modules.users.repositories.create_user_repository import add_user
 from modules.users.utils.temporary_password_util import new_temporary_password
 from modules.users.validations.create_user_validation import CreateUserInput
+from shared.database.errors import broken_rule
 from shared.database.models.user import User
 from shared.errors.app_errors import RuleBroken
 from shared.middleware.authenticate import CurrentUser
@@ -40,7 +41,7 @@ async def create_user(
             )
     except IntegrityError as error:
         # The database decides, so two admins adding one email at the same moment are safe too.
-        if error.orig.diag.constraint_name != "users_email_unique":
+        if broken_rule(error) != "users_email_unique":
             raise
         raise RuleBroken("An account with this email already exists.", code="email_in_use") from None
     return user, password
