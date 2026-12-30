@@ -4,7 +4,7 @@ Dec 30, 2026 · Abhinav
 
 Admins log in with an email, a password and a 6-digit OTP from a phone app. Staff log in with an email and password. Short-lived tokens in secure cookies keep them logged in, and the backend checks every request against the database.
 
-**Status:** approved design. The code is not written yet.
+**Status:** the backend is written in `apps/api/src/modules/auth`. The login pages come with the portals.
 
 ## How it works
 

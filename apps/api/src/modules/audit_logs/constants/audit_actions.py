@@ -1,1 +1,16 @@
-"""user.create, campaign.confirm...."""
+"""Names of recorded actions."""
+
+from enum import StrEnum
+
+
+class AuditAction(StrEnum):
+    LOGIN = "auth.login"
+    LOGOUT = "auth.logout"
+    ACCOUNT_LOCKED = "auth.account_locked"
+    PASSWORD_CHANGED = "auth.password_changed"  # noqa: S105 - a name, not a password
+    REFRESH_REUSED = "auth.refresh_token_reused"
+    OTP_SET_UP = "auth.otp_set_up"
+    RECOVERY_CODE_USED = "auth.recovery_code_used"
+    USER_CREATED = "user.created"
+    PASSWORD_RESET = "user.password_reset"  # noqa: S105 - a name, not a password
+    OTP_RESET = "user.otp_reset"

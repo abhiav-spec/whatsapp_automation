@@ -1,22 +1,39 @@
-"""Commands run from a terminal.
+"""Commands run from a terminal, in apps/api.
 
-python -m core.cli check-db    check the database connection
+python -m core.cli check-db          check the database connection
+python -m core.cli create-secrets    fill in the blank secrets in .env
+python -m core.cli create-admin      create the first admin
+python -m core.cli reset-password    give an account a temporary password
+python -m core.cli reset-otp         remove an account's OTP, for a lost phone
 """
 
 import argparse
 import asyncio
+import re
+import secrets
 import sys
+from collections.abc import Awaitable, Callable
+from getpass import getpass
+from pathlib import Path
 
-from pydantic import ValidationError
-from sqlalchemy.exc import SQLAlchemyError
+from cryptography.fernet import Fernet
+from pydantic import TypeAdapter, ValidationError
+from sqlalchemy.exc import ProgrammingError, SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from shared.config.settings import ENV_FILE, get_settings
+from core.admin_commands import create_first_admin, reset_otp, reset_password
+from modules.auth.validations.login_validation import Email
+from shared.config.settings import ENV_FILE, get_database_settings
 from shared.database.engine import create_engine
 from shared.database.health import DatabaseHealth, check_database
+from shared.errors.app_errors import AppError
 
 # Part of the server's message -> what to do. The first match is used.
 HINTS = (
-    ("password authentication failed", "The user name or password is wrong. Copy the address from Neon again."),
+    (
+        "password authentication failed",
+        "The user name or password is wrong. Copy the address from Neon again.",
+    ),
     ("does not exist", "The database or user name in the address does not exist."),
     ("resolve", "The host name is wrong, or there is no internet connection."),
     ("name or service not known", "The host name is wrong, or there is no internet connection."),
@@ -26,45 +43,133 @@ HINTS = (
     ("ssl", "The secure connection failed. Keep ?sslmode=require in the address."),
 )
 
+NEW_SECRETS: dict[str, Callable[[], str]] = {
+    "JWT_SECRET": lambda: secrets.token_urlsafe(48),
+    "OTP_ENCRYPTION_KEY": lambda: Fernet.generate_key().decode(),
+    "PHONE_HASH_SECRET": lambda: secrets.token_urlsafe(48),
+}
 
-async def _check_database() -> DatabaseHealth:
-    engine = create_engine(get_settings().sqlalchemy_url)
+
+async def _with_engine(work: Callable[..., Awaitable]):
+    engine = create_engine(get_database_settings().sqlalchemy_url)
     try:
-        return await check_database(engine)
+        return await work(engine)
     finally:
         await engine.dispose()
 
 
-def check_db() -> int:
-    try:
-        health = asyncio.run(_check_database())
-    except ValidationError as error:
-        print("Settings problem:", file=sys.stderr)
-        for item in error.errors():
-            print(f"  {str(item['loc'][0]).upper()}: {item['msg']}", file=sys.stderr)
-        print(f"Fix it in {ENV_FILE}", file=sys.stderr)
-        return 1
-    except SQLAlchemyError as error:
-        # The original message can contain the address, so only a hint is shown.
-        message = str(getattr(error, "orig", None) or error).lower()
-        hint = next((text for part, text in HINTS if part in message), "Check DATABASE_URL.")
-        print(f"Could not connect to the database. {hint}", file=sys.stderr)
-        return 1
+def _with_session(work: Callable[[AsyncSession], Awaitable[None]]) -> None:
+    async def run(engine) -> None:
+        async with AsyncSession(engine) as db:
+            await work(db)
+
+    asyncio.run(_with_engine(run))
+
+
+def _ask_email() -> str:
+    return TypeAdapter(Email).validate_python(input("Email: "))
+
+
+def _ask_new_password(label: str) -> str:
+    password = getpass(f"{label} (at least 12 characters, hidden while you type): ")
+    if getpass("Type it again: ") != password:
+        raise AppError("The two passwords are different. Nothing was changed.")
+    return password
+
+
+def check_db() -> None:
+    health: DatabaseHealth = asyncio.run(_with_engine(check_database))
     print("Database connected")
     print(f"  Database:   {health.database}")
     print(f"  PostgreSQL: {health.server_version}")
     print(f"  Encrypted:  {'yes' if health.encrypted else 'no'}")
     print(f"  Time:       {health.milliseconds} ms")
-    return 0
 
 
-COMMANDS = {"check-db": check_db}
+def create_secrets(env_file: Path = ENV_FILE) -> None:
+    """Fill in blank secrets only. A secret that has a value is never replaced."""
+    if not env_file.exists():
+        raise AppError(f"{env_file} does not exist. Copy .env.example to .env first.")
+    text = env_file.read_text(encoding="utf-8")
+    for name, create in NEW_SECRETS.items():
+        line = re.search(rf"^{name}=(.*)$", text, re.MULTILINE)
+        if line is None:
+            text = text.rstrip("\n") + f"\n{name}={create()}\n"
+        elif not re.sub(r"(^|\s)#.*", "", line[1]).strip(" \"'"):
+            text = text[: line.start()] + f"{name}={create()}" + text[line.end() :]
+        else:
+            print(f"{name}: already set, not changed")
+            continue
+        print(f"{name}: created")
+    env_file.write_text(text, encoding="utf-8")
+    env_file.chmod(0o600)
+
+
+def create_admin() -> None:
+    name = input("Name: ").strip()
+    if not name:
+        raise AppError("The name cannot be empty.")
+    email, password = _ask_email(), _ask_new_password("Password")
+    _with_session(lambda db: create_first_admin(db, name, email, password))
+    print(f"Admin created: {email}. OTP is set up at the first login.")
+
+
+def reset_password_command() -> None:
+    email, password = _ask_email(), _ask_new_password("Temporary password")
+    _with_session(lambda db: reset_password(db, email, password))
+    print("Password reset. All logins ended, and a new password must be set at the next login.")
+
+
+def reset_otp_command() -> None:
+    email = _ask_email()
+    if input(f"Remove OTP for {email}? Type yes: ").strip().lower() != "yes":
+        raise AppError("Nothing was changed.")
+    _with_session(lambda db: reset_otp(db, email))
+    print("OTP removed. All logins ended, and OTP is set up again at the next login.")
+
+
+COMMANDS = {
+    "check-db": check_db,
+    "create-secrets": create_secrets,
+    "create-admin": create_admin,
+    "reset-password": reset_password_command,
+    "reset-otp": reset_otp_command,
+}
+
+
+def _explain(error: Exception) -> str:
+    if isinstance(error, AppError):
+        return error.message
+    if isinstance(error, ValidationError):
+        if error.title in {"DatabaseSettings", "Settings"}:
+            lines = [
+                f"  {str(e['loc'][0]).upper() if e['loc'] else 'Settings'}: {e['msg']}"
+                for e in error.errors()
+            ]
+            return "\n".join(["Settings problem:", *lines, f"Fix it in {ENV_FILE}"])
+        return "That is not a valid email."
+    # The original message can contain the address, so only a hint is shown.
+    message = str(getattr(error, "orig", None) or error).lower()
+    if isinstance(error, ProgrammingError) and "relation" in message:
+        return "The tables are not there yet. Run: python -m alembic upgrade head"
+    hint = next((text for part, text in HINTS if part in message), "Check DATABASE_URL.")
+    return f"Could not use the database. {hint}"
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="python -m core.cli")
-    parser.add_argument("command", choices=sorted(COMMANDS))
-    return COMMANDS[parser.parse_args().command]()
+    parser = argparse.ArgumentParser(
+        prog="python -m core.cli", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("command", choices=COMMANDS)
+    try:
+        COMMANDS[parser.parse_args().command]()
+    except (AppError, ValidationError, SQLAlchemyError) as error:
+        print(_explain(error), file=sys.stderr)
+        return 1
+    except (KeyboardInterrupt, EOFError):
+        print("\nStopped. Nothing was changed.", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

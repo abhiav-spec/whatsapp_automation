@@ -38,7 +38,6 @@ CREATE TABLE users (
     role                 user_role NOT NULL DEFAULT 'staff',
     is_active            boolean NOT NULL DEFAULT true,
     must_change_password boolean NOT NULL DEFAULT true,
-    token_version        integer NOT NULL DEFAULT 1,          -- raise it to end every login
     failed_login_count   integer NOT NULL DEFAULT 0 CHECK (failed_login_count >= 0),
     locked_until         timestamptz,
     last_login_at        timestamptz,
@@ -60,6 +59,49 @@ CREATE TABLE user_sessions (
     CHECK (expires_at > created_at)
 );
 CREATE INDEX user_sessions_user_idx ON user_sessions (user_id) WHERE revoked_at IS NULL;
+
+-- One row per refresh token. Each works once; using it again ends the whole login.
+CREATE TABLE refresh_tokens (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    session_id uuid NOT NULL REFERENCES user_sessions (id) ON DELETE CASCADE,
+    token_hash bytea NOT NULL UNIQUE,                         -- SHA-256, never the token itself
+    created_at timestamptz NOT NULL DEFAULT now(),
+    expires_at timestamptz NOT NULL,
+    used_at    timestamptz,
+    CHECK (expires_at > created_at)
+);
+CREATE INDEX refresh_tokens_session_idx ON refresh_tokens (session_id);
+
+-- A login that passed the password check and is waiting for an OTP code.
+CREATE TABLE login_challenges (
+    id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    portal     user_role NOT NULL,
+    token_hash bytea NOT NULL UNIQUE,                         -- SHA-256, never the token itself
+    created_at timestamptz NOT NULL DEFAULT now(),
+    expires_at timestamptz NOT NULL,
+    used_at    timestamptz,
+    CHECK (expires_at > created_at)
+);
+CREATE INDEX login_challenges_user_idx ON login_challenges (user_id);
+
+CREATE TABLE user_otp (
+    user_id          uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    secret_encrypted bytea NOT NULL,                          -- encrypted with OTP_ENCRYPTION_KEY
+    confirmed_at     timestamptz,                             -- empty until the first correct code
+    last_used_step   bigint,                                  -- stops a code being used twice
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    updated_at       timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE recovery_codes (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id    uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    code_hash  bytea NOT NULL,                                -- SHA-256 of an 80-bit random code
+    created_at timestamptz NOT NULL DEFAULT now(),
+    used_at    timestamptz,
+    UNIQUE (user_id, code_hash)
+);
 
 -- ---------------------------------------------------------------------------
 -- 3. Contacts, imports and consent
@@ -233,6 +275,7 @@ CREATE TABLE messages (
     wamid           text UNIQUE,                              -- Meta's message ID
     attempts        integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     next_attempt_at timestamptz NOT NULL DEFAULT now(),
+    published_at    timestamptz,                              -- when the dispatcher queued it
     skip_reason     text,
     error_code      integer,
     error_detail    text,
@@ -268,6 +311,7 @@ CREATE TABLE webhook_events (
     attempts     integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     last_error   text,
     received_at  timestamptz NOT NULL DEFAULT now(),
+    published_at timestamptz,                                 -- when the dispatcher queued it
     processed_at timestamptz
 );
 CREATE INDEX webhook_events_todo_idx     ON webhook_events (id) WHERE processed_at IS NULL;
@@ -380,7 +424,7 @@ END $$;
 DO $$
 DECLARE t text;
 BEGIN
-    FOREACH t IN ARRAY ARRAY['users', 'contacts', 'whatsapp_account', 'templates', 'campaigns',
+    FOREACH t IN ARRAY ARRAY['users', 'user_otp', 'contacts', 'whatsapp_account', 'templates', 'campaigns',
                              'messages', 'auto_reply_rules', 'follow_ups'] LOOP
         EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE ON %I
                         FOR EACH ROW EXECUTE FUNCTION set_updated_at()', t || '_updated_at', t);

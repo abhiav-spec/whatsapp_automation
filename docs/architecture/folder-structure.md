@@ -1,13 +1,13 @@
 # WhatsApp marketing automation: folder structure
 
-The backend has 17 separate modules and 50 APIs. Every API follows the same layers, so each piece of work has its own file.
+The backend has 17 separate modules and 55 APIs. Every API follows the same layers, so each piece of work has its own file.
 
 ## 1. Main choices
 
 | Part | Choice |
 | --- | --- |
 | Backend | Python with FastAPI |
-| ORM | SQLAlchemy 2.0 (async) with the asyncpg driver |
+| ORM | SQLAlchemy 2.0 (async) with the psycopg 3 driver |
 | Database changes | Alembic |
 | Input and output checks | Pydantic |
 | Portals | React, TypeScript and Vite |
@@ -108,13 +108,18 @@ All paths start with `/api/v1`, except the webhook and health check. The API nam
 | Module | API | API name | Who can use it | Purpose |
 | --- | --- | --- | --- | --- |
 | auth | `POST /auth/login` | `login` | Public | Log in to one portal |
-| auth | `POST /auth/logout` | `logout` | Admin, staff | End the login |
+| auth | `POST /auth/otp/setup` | `setup_otp` | Admin, after the password | Connect the authenticator app |
+| auth | `POST /auth/otp/confirm` | `confirm_otp` | Admin, after the password | Finish the setup, give recovery codes |
+| auth | `POST /auth/otp/verify` | `verify_otp` | Admin, after the password | Check the 6-digit code |
+| auth | `POST /auth/refresh` | `refresh_token` | Public, needs its cookie | New tokens for the same login |
+| auth | `POST /auth/logout` | `logout` | Public, needs its cookies | End the login |
 | auth | `GET /auth/me` | `get_current_user` | Admin, staff | Who is logged in |
 | auth | `POST /auth/change-password` | `change_password` | Admin, staff | Change own password |
 | users | `POST /users` | `create_user` | Admin | Create a staff account |
 | users | `GET /users` | `list_users` | Admin | List staff |
 | users | `PATCH /users/{id}` | `update_user` | Admin | Rename, disable or enable |
 | users | `POST /users/{id}/reset-password` | `reset_password` | Admin | New temporary password |
+| users | `POST /users/{id}/reset-otp` | `reset_otp` | Admin | Remove OTP after a lost phone |
 | users | `GET /users/{id}/activity` | `get_user_activity` | Admin | What a staff member did |
 | contacts | `POST /contacts` | `create_contact` | Admin, staff | Add one customer |
 | contacts | `GET /contacts` | `list_contacts` | Admin, staff | Search and filter |
@@ -166,10 +171,11 @@ whatsapp-marketing/
 │   ├── api/                                                    # FastAPI backend and background workers
 │   │   ├── src/
 │   │   │   ├── core/                                           # Starts the application
-│   │   │   │   ├── bootstrap.py                                # Load settings, check database and queue
+│   │   │   │   ├── bootstrap.py                                # Open the database, close it at the end
 │   │   │   │   ├── server.py                                   # Middleware, routes and error handling
 │   │   │   │   ├── router.py                                   # Joins every module's router
-│   │   │   │   └── cli.py                                      # Create the first admin
+│   │   │   │   ├── admin_commands.py                           # First admin, password and OTP reset
+│   │   │   │   └── cli.py                                      # Terminal commands
 │   │   │   ├── shared/                                         # Code used by many modules
 │   │   │   │   ├── config/
 │   │   │   │   │   └── settings.py                             # Reads and checks environment settings
@@ -177,9 +183,9 @@ whatsapp-marketing/
 │   │   │   │   │   ├── engine.py                               # Connection pool
 │   │   │   │   │   ├── session.py                              # One session per request or task
 │   │   │   │   │   ├── health.py                               # Database check
-│   │   │   │   │   └── models/                                 # SQLAlchemy models, all 20 tables
+│   │   │   │   │   └── models/                                 # SQLAlchemy models, all 24 tables
 │   │   │   │   │       ├── base.py                             # ID and time columns
-│   │   │   │   │       ├── user.py                             # users, user_sessions
+│   │   │   │   │       ├── user.py                             # users, sessions, tokens, OTP
 │   │   │   │   │       ├── contact.py                          # contacts, tags, contact_tags, suppressed_phones
 │   │   │   │   │       ├── import_file.py                      # imports, import_rejections
 │   │   │   │   │       ├── consent.py                          # consent_events
@@ -208,6 +214,7 @@ whatsapp-marketing/
 │   │   │   │   ├── logger/
 │   │   │   │   │   └── logger.py                               # Logs with phone numbers hidden
 │   │   │   │   ├── middleware/
+│   │   │   │   │   ├── portal.py                               # Which portal sent this?
 │   │   │   │   │   ├── authenticate.py                         # Is the user logged in?
 │   │   │   │   │   ├── require_role.py                         # Admin or staff?
 │   │   │   │   │   ├── csrf.py
@@ -220,44 +227,64 @@ whatsapp-marketing/
 │   │   │   │   │   ├── error_dto.py
 │   │   │   │   │   └── page_dto.py                             # Lists with pages
 │   │   │   │   ├── constants/
+│   │   │   │   │   ├── cookies.py                              # Cookie names
 │   │   │   │   │   └── roles.py                                # admin, staff
 │   │   │   │   └── utils/
+│   │   │   │       ├── token_util.py                           # Random tokens and their hashes
+│   │   │   │       ├── access_token_util.py                    # Create and read access tokens
+│   │   │   │       ├── csrf_util.py                            # CSRF token
 │   │   │   │       ├── phone_util.py                           # Clean numbers to 91XXXXXXXXXX
 │   │   │   │       ├── time_util.py                            # UTC to Indian time
 │   │   │   │       ├── csv_util.py                             # Safe CSV files
 │   │   │   │       └── pagination_util.py
 │   │   │   ├── modules/                                        # One folder per feature
-│   │   │   │   ├── auth/                                       # Login, logout and own password
+│   │   │   │   ├── auth/                                       # Login, OTP, tokens and own password
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
+│   │   │   │   │   │   ├── change_password_controller.py       # POST /auth/change-password
+│   │   │   │   │   │   ├── confirm_otp_controller.py           # POST /auth/otp/confirm
+│   │   │   │   │   │   ├── get_current_user_controller.py      # GET /auth/me
 │   │   │   │   │   │   ├── login_controller.py                 # POST /auth/login
 │   │   │   │   │   │   ├── logout_controller.py                # POST /auth/logout
-│   │   │   │   │   │   ├── get_current_user_controller.py      # GET /auth/me
-│   │   │   │   │   │   └── change_password_controller.py       # POST /auth/change-password
+│   │   │   │   │   │   ├── refresh_token_controller.py         # POST /auth/refresh
+│   │   │   │   │   │   ├── request_parts.py                    # Small pieces the controllers share
+│   │   │   │   │   │   ├── setup_otp_controller.py             # POST /auth/otp/setup
+│   │   │   │   │   │   └── verify_otp_controller.py            # POST /auth/otp/verify
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── change_password_service.py
+│   │   │   │   │   │   ├── complete_login_service.py           # Start a session and create its tokens
+│   │   │   │   │   │   ├── confirm_otp_service.py
+│   │   │   │   │   │   ├── get_current_user_service.py
+│   │   │   │   │   │   ├── lock_account_service.py             # Count wrong tries, lock after 5
 │   │   │   │   │   │   ├── login_service.py
 │   │   │   │   │   │   ├── logout_service.py
-│   │   │   │   │   │   ├── get_current_user_service.py
-│   │   │   │   │   │   └── change_password_service.py
+│   │   │   │   │   │   ├── otp_challenge_service.py            # Rules shared by the three OTP steps
+│   │   │   │   │   │   ├── refresh_token_service.py            # Swap tokens, stop a copied one
+│   │   │   │   │   │   ├── setup_otp_service.py
+│   │   │   │   │   │   └── verify_otp_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── change_password_repository.py
 │   │   │   │   │   │   ├── login_repository.py
 │   │   │   │   │   │   ├── logout_repository.py
-│   │   │   │   │   │   ├── get_current_user_repository.py
-│   │   │   │   │   │   └── change_password_repository.py
+│   │   │   │   │   │   ├── otp_repository.py
+│   │   │   │   │   │   └── refresh_token_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── change_password_validation.py
 │   │   │   │   │   │   ├── login_validation.py
-│   │   │   │   │   │   └── change_password_validation.py
+│   │   │   │   │   │   └── otp_validation.py                   # Used by confirm and verify
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── confirm_otp_dto.py
+│   │   │   │   │   │   ├── get_current_user_dto.py
 │   │   │   │   │   │   ├── login_dto.py
-│   │   │   │   │   │   └── get_current_user_dto.py
+│   │   │   │   │   │   └── setup_otp_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
-│   │   │   │   │   │   └── session_constants.py                # 8-hour login, 5 attempts, 15-minute lock
+│   │   │   │   │   │   └── session_constants.py                # Login times, lock and password limits
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       ├── otp_util.py                         # 6-digit codes and recovery codes
 │   │   │   │   │       ├── password_util.py                    # Argon2id hash and check
-│   │   │   │   │       ├── session_util.py                     # Create and read the login cookie
-│   │   │   │   │       └── csrf_util.py                        # CSRF token
+│   │   │   │   │       └── session_util.py                     # Create and clear the login cookies
 │   │   │   │   ├── users/                                      # Staff accounts, managed by admins
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
@@ -683,7 +710,8 @@ whatsapp-marketing/
 │   │   ├── migrations/                                         # Database changes (Alembic)
 │   │   │   ├── env.py
 │   │   │   └── versions/                                       # One file per change
-│   │   │       └── 0001_initial_schema.py                      # The 20 tables and their rules
+│   │   │       ├── 0001_initial_schema.sql
+│   │   │       └── 0001_initial_schema.py                      # The 24 tables and their rules
 │   │   ├── tests/
 │   │   │   ├── conftest.py                                     # Shared test setup
 │   │   │   ├── factories.py                                    # Made-up test data
