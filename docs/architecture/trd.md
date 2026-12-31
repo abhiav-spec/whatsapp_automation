@@ -53,7 +53,7 @@ Settings come from environment variables:
 | META\_APP\_SECRET | Yes | Checks webhook signatures |
 | WEBHOOK\_VERIFY\_TOKEN | Yes | Webhook setup check |
 | WHATSAPP\_PHONE\_NUMBER\_ID | No | Sending number |
-| WHATSAPP\_WABA\_ID | No | Loads templates. Meta now also calls it the Messaging account ID |
+| WHATSAPP\_MESSAGING\_ACCOUNT\_ID | No | Loads templates. Older Meta pages call it the WABA ID |
 | GRAPH\_API\_VERSION | No | Meta API version, pinned and upgraded on purpose |
 | MARKETING\_RATE\_INR | No | Cost estimate, currently 0.8631 before GST |
 | MAX\_MARKETING\_PER\_7\_DAYS | No | Limit per contact, proposed value 2 |

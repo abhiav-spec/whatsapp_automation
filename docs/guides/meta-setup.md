@@ -17,7 +17,7 @@ In late 2026 Meta split the old "WhatsApp Business Account" (WABA) into the last
 | Setting in `apps/api/.env` | Name on Meta's pages | Secret |
 | --- | --- | --- |
 | `WHATSAPP_PHONE_NUMBER_ID` | Phone number ID | No |
-| `WHATSAPP_WABA_ID` | Messaging account ID, or WhatsApp Business Account ID | No |
+| `WHATSAPP_MESSAGING_ACCOUNT_ID` | Messaging account ID, or WhatsApp Business Account ID | No |
 | `WHATSAPP_ACCESS_TOKEN` | Access token | Yes |
 
 The split does not change either ID, and we use one number with one Messaging account, so nothing else is needed today.
