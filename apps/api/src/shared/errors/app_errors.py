@@ -28,5 +28,9 @@ class RuleBroken(AppError):
     status, code = 422, "rule_broken"
 
 
+class FileTooLarge(AppError):
+    status, code, message = 413, "file_too_large", "The file is too large."
+
+
 class TooManyRequests(AppError):
     status, code, message = 429, "too_many_requests", "Too many tries. Please wait and try again."

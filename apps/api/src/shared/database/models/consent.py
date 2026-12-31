@@ -23,5 +23,6 @@ class ConsentEvent(Base):
     source: Mapped[str]
     proof_note: Mapped[str | None]
     user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    import_id: Mapped[UUID | None] = mapped_column(ForeignKey("imports.id"))  # when it came from a file
     occurred_at: Mapped[datetime] = mapped_column(server_default=FetchedValue())
     created_at: Mapped[CreatedAt]
