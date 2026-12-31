@@ -27,3 +27,4 @@ class AuditAction(StrEnum):
     CONSENT_RESTORED = "consent.restored"
     SENDING_PAUSED = "whatsapp.sending_paused"
     SENDING_RESUMED = "whatsapp.sending_resumed"
+    TEMPLATES_SYNCED = "template.synced"

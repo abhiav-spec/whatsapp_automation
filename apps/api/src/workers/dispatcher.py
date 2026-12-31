@@ -8,6 +8,7 @@ import logging
 import signal
 import sys
 
+from modules.templates.jobs.sync_templates_job import sync_templates_job
 from modules.whatsapp_account.jobs.refresh_account_job import refresh_account_job
 from shared.config.settings import Settings, get_settings
 from shared.database.engine import create_engine
@@ -17,6 +18,19 @@ from shared.whatsapp.client import create_whatsapp_client
 
 log = logging.getLogger("dispatcher")
 
+JOBS = (refresh_account_job, sync_templates_job)
+
+
+async def repeat(job, stop: asyncio.Event, *args) -> None:
+    """Run the job, wait as long as it says, and run it again."""
+    while not stop.is_set():
+        wait = await job(*args)
+        log.info("%s is done. Next run in %d minutes.", job.__name__, wait.total_seconds() // 60)
+        try:
+            await asyncio.wait_for(stop.wait(), wait.total_seconds())
+        except TimeoutError:
+            pass
+
 
 async def run(settings: Settings, stop: asyncio.Event) -> int:
     whatsapp = create_whatsapp_client(settings)
@@ -25,13 +39,10 @@ async def run(settings: Settings, stop: asyncio.Event) -> int:
         return 1
     engine = create_engine(settings.sqlalchemy_url)
     try:
-        while not stop.is_set():
-            wait = await refresh_account_job(create_session_factory(engine), whatsapp)
-            log.info("WhatsApp account checked. Next check in %d minutes.", wait.total_seconds() // 60)
-            try:
-                await asyncio.wait_for(stop.wait(), wait.total_seconds())
-            except TimeoutError:
-                pass
+        session_factory = create_session_factory(engine)
+        async with asyncio.TaskGroup() as group:  # if one job breaks, the program ends and is restarted
+            for job in JOBS:
+                group.create_task(repeat(job, stop, session_factory, whatsapp))
     finally:
         await whatsapp.close()
         await engine.dispose()

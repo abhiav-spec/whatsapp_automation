@@ -18,6 +18,12 @@ GOOD = {
 }
 
 
+def template(name: str = "offer", body: str = "Hi {{1}}, get {{2}} off.", *parts: dict, **changes) -> dict:
+    components = [*parts, {"type": "BODY", "text": body}]
+    good = {"language": "en", "category": "MARKETING", "status": "APPROVED", "components": components}
+    return {"id": f"id-{name}", "name": name, **good, **changes}
+
+
 class FakeMeta:
     def __init__(self) -> None:
         self.reset()
@@ -26,14 +32,18 @@ class FakeMeta:
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
                 url = urlsplit(self.path)
+                query = {name: values[0] for name, values in parse_qs(url.query).items()}
                 fake.requests.append(
                     {
                         "path": url.path,
-                        "fields": set(parse_qs(url.query).get("fields", [""])[0].split(",")),
+                        "fields": set(query.pop("fields", "").split(",")),
                         "authorization": self.headers.get("Authorization"),
+                        **query,
                     }
                 )
                 status, body = fake.status, fake.body
+                if url.path.endswith("/message_templates") and fake.good:
+                    body = fake.template_page(query.get("after"))
                 if fake.while_answering:
                     fake.while_answering()
                 time.sleep(fake.delay)
@@ -58,18 +68,27 @@ class FakeMeta:
         self.requests: list[dict] = []
         self.delay = 0.0
         self.while_answering: Callable[[], None] | None = None
+        self.pages: list[list[dict]] = [[]]
         self.answer()
+
+    def template_page(self, after: str | None) -> bytes:
+        number = int(after or 0)
+        paging = {"cursors": {"before": "x", "after": str(number + 1)}}
+        if number + 1 < len(self.pages):
+            paging["next"] = "http://127.0.0.1:1/another-server"  # must never be opened
+        return json.dumps({"data": self.pages[number], "paging": paging}).encode()
 
     def answer(self, **changes) -> None:
         """A good answer, with some values changed. None leaves a value out."""
         self.answer_raw(json.dumps({k: v for k, v in {**GOOD, **changes}.items() if v is not None}))
+        self.good = True
 
     def fail(self, code: int | None, status: int = 400) -> None:
         text = f"Secret text from Meta about {TOKEN}"
         self.answer_raw(json.dumps({"error": {"message": text, "code": code}}), status)
 
     def answer_raw(self, body: str, status: int = 200) -> None:
-        self.status, self.body = status, body.encode()
+        self.status, self.body, self.good = status, body.encode(), False
 
     def close(self) -> None:
         self._server.shutdown()

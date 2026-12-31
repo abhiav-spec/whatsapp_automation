@@ -90,7 +90,7 @@ The four settings are explained in [meta-setup.md](../guides/meta-setup.md). In 
 | --- | --- |
 | `python -m alembic upgrade head` | Adds the new columns. Needed once |
 | `python -m core.cli check-whatsapp` | Checks the settings with Meta now |
-| `python -m workers.dispatcher` | Runs the hourly check. Keep it running beside the API |
+| `python -m workers.dispatcher` | Runs the hourly check and the daily copy of the templates. Keep it running beside the API |
 
 ## Tests
 
@@ -106,4 +106,4 @@ The four settings are explained in [meta-setup.md](../guides/meta-setup.md). In 
 | `modules/whatsapp_account/services/emergency_pause_service.py` | Stops all sending. The campaigns module will use it too |
 | `modules/whatsapp_account/services/resume_sending_service.py` | Starts sending again |
 | `modules/whatsapp_account/jobs/refresh_account_job.py` | One run of the check |
-| `workers/dispatcher.py` | Repeats the job every hour |
+| `workers/dispatcher.py` | Repeats this job and the others |
