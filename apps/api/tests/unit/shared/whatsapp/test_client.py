@@ -1,9 +1,10 @@
 """What the client makes of Meta's answers, and the WhatsApp settings."""
 
 import asyncio
+import json
 
 import pytest
-from fake_meta.server import PHONE_NUMBER_ID, TOKEN
+from fake_meta.server import PHONE_NUMBER_ID, TOKEN, template
 from pydantic import ValidationError
 
 from shared.whatsapp import client as client_file
@@ -13,14 +14,14 @@ from shared.whatsapp.error_codes import pause_reason
 
 @pytest.fixture
 def ask(meta, new_settings, whatsapp_settings):
-    async def run():
+    async def run(question):
         whatsapp = create_whatsapp_client(new_settings(**whatsapp_settings))
         try:
-            return await whatsapp.get_phone_number()
+            return await getattr(whatsapp, question)()
         finally:
             await whatsapp.close()
 
-    return lambda: asyncio.run(run())
+    return lambda question="get_phone_number": asyncio.run(run(question))
 
 
 def test_the_question_to_meta(ask, meta):
@@ -64,7 +65,7 @@ def test_the_daily_limit(ask, meta, tier, limit, unlimited):
 
 
 def test_strange_values_are_left_out(ask, meta):
-    meta.answer(display_phone_number="1\x002", quality_rating="<b>", status=["CONNECTED"])
+    meta.answer(display_phone_number="1\x072", quality_rating="<b>", status=["CONNECTED"])
     number = ask()
     assert (number.display_phone, number.quality_rating, number.status) == (None, None, None)
 
@@ -157,3 +158,55 @@ def test_wrong_settings_are_refused_without_showing_them(new_settings, name, val
     with pytest.raises(ValidationError) as error:
         new_settings(**{name: value})
     assert value not in str(error.value)
+
+
+def test_templates_are_read_page_by_page(ask, meta):
+    meta.pages = [[template("a"), template("b")], [], [template("c", "नमस्ते {{1}} 🎉")]]
+    found = ask("get_templates")
+    assert [item.name for item in found] == ["a", "b", "c"]
+    assert found[2].components == [{"type": "BODY", "text": "नमस्ते {{1}} 🎉"}]
+    assert [request.get("after") for request in meta.requests] == [None, "1", "2"]
+    assert {(request["path"], request["limit"]) for request in meta.requests} == {
+        ("/v25.0/200000000000002/message_templates", "100")
+    }
+    assert meta.requests[0]["fields"] == {"id", "name", "language", "category", "status", "components"}
+    assert meta.requests[0]["authorization"] == f"Bearer {TOKEN}"
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {},
+        {"data": None},
+        {"data": [None]},
+        {"data": [template(status=None)]},
+        {"data": [template(name="")]},
+        {"data": [template(components=None)]},
+        {"data": [template(components=["BODY"])]},
+        {"data": [template(body="zero \x00 byte")]},
+        {"data": [template(body="half \ud83d character")]},
+        {"data": [], "paging": {"next": "x"}},
+        {"data": [], "paging": {"next": "x", "cursors": {"after": "same"}}},
+    ],
+)
+def test_an_incomplete_list_of_templates_is_refused(ask, meta, answer):
+    meta.answer_raw(json.dumps(answer))
+    with pytest.raises(NoAnswer):
+        ask("get_templates")
+    assert len(meta.requests) <= 2
+
+
+def test_reading_templates_ends(ask, meta, monkeypatch):
+    monkeypatch.setattr(client_file, "MAX_PAGES", 3)
+    meta.pages = [[]] * 4
+    with pytest.raises(NoAnswer, match="Too many"):
+        ask("get_templates")
+    meta.pages = [[]] * 3
+    assert ask("get_templates") == []
+
+
+def test_an_error_on_a_later_page_is_passed_on(ask, meta):
+    meta.pages = [[template()], [template("b")]]
+    meta.while_answering = lambda: meta.fail(4)
+    with pytest.raises(Refused):
+        ask("get_templates")

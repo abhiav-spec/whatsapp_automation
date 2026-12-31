@@ -324,7 +324,10 @@ def test_the_dispatcher_repeats_the_check_until_it_is_stopped(settings, meta, mo
         await refresh_account_job(*args)
         return timedelta(milliseconds=10)
 
-    monkeypatch.setattr(dispatcher, "refresh_account_job", quick)
+    async def never(*_):
+        return timedelta(days=1)
+
+    monkeypatch.setattr(dispatcher, "JOBS", (never, quick))  # a long wait must not hold up the other
 
     async def run():
         stop = asyncio.Event()

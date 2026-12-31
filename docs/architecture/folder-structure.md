@@ -455,10 +455,12 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── list_templates_dto.py
 │   │   │   │   │   │   └── sync_templates_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── template_constants.py               # Statuses, reasons and times
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   │   └── sync_templates_job.py               # Reload every day
 │   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       ├── template_parts_util.py              # Can a campaign use it?
 │   │   │   │   │       └── template_variables_util.py          # Find {{1}}, {{2}} in the text
 │   │   │   │   ├── campaigns/                                  # Create, approve and control campaigns
 │   │   │   │   │   ├── router.py                               # Addresses of this module
@@ -742,6 +744,7 @@ whatsapp-marketing/
 │   │   │   │   ├── modules/imports/                            # Uploads, bad rows, faults halfway
 │   │   │   │   ├── modules/tags/                               # Create and list
 │   │   │   │   ├── modules/users/                              # Who may use it, create, list, change, activity
+│   │   │   │   ├── modules/templates/                          # Copy from Meta, list
 │   │   │   │   ├── modules/whatsapp_account/                   # Check, emergency stop, start again
 │   │   │   │   └── test_database.py                            # Migration and schema document match
 │   │   │   └── fake_meta/                                      # Pretend WhatsApp server

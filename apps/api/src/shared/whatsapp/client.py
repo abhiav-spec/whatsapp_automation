@@ -1,5 +1,6 @@
 """Calls the Cloud API."""
 
+import json
 import re
 from dataclasses import dataclass
 from typing import Annotated, Any
@@ -11,6 +12,8 @@ from shared.config.settings import Settings
 
 TIMEOUT = httpx.Timeout(10)
 NUMBER_FIELDS = "display_phone_number,quality_rating,status,whatsapp_business_manager_messaging_limit"
+TEMPLATE_FIELDS = "id,name,language,category,status,components"
+MAX_PAGES = 200
 LIMIT = re.compile(r"TIER_(\d{1,6})(K?)")
 WORD = re.compile(r"[A-Z_]{1,40}")
 
@@ -40,9 +43,20 @@ class PhoneNumber:
     is_unlimited: bool
 
 
+@dataclass(frozen=True)
+class MetaTemplate:
+    id: str
+    name: str
+    language: str
+    category: str
+    status: str
+    components: list[dict[str, Any]]
+
+
 class WhatsAppClient:
     def __init__(self, settings: Settings) -> None:
         self.phone_number_id = settings.whatsapp_phone_number_id
+        self._messaging_account_id = settings.whatsapp_messaging_account_id
         self._http = httpx.AsyncClient(
             base_url=f"{settings.graph_api_address}/{settings.graph_api_version}",
             headers={"Authorization": f"Bearer {settings.whatsapp_access_token.get_secret_value()}"},
@@ -66,21 +80,52 @@ class WhatsAppClient:
             is_unlimited=limit == "TIER_UNLIMITED",
         )
 
+    async def get_templates(self) -> list[MetaTemplate]:
+        """All templates, or an error. Never only a part of them."""
+        found: list[MetaTemplate] = []
+        query = {"fields": TEMPLATE_FIELDS, "limit": "100"}
+        for _ in range(MAX_PAGES):
+            data = await self._get(f"/{self._messaging_account_id}/message_templates", query)
+            if not isinstance(data.get("data"), list):
+                raise NoAnswer("No list of templates")
+            found += map(_read_template, data["data"])
+            # Only the cursor is used. The complete "next" address could lead to another server.
+            paging = data.get("paging")
+            if not isinstance(paging, dict) or not paging.get("next"):
+                return found
+            cursors = paging.get("cursors")
+            after = cursors.get("after") if isinstance(cursors, dict) else None
+            if not isinstance(after, str) or after == query.get("after"):
+                raise NoAnswer("No next page")
+            query["after"] = after
+        raise NoAnswer("Too many pages")
+
     async def _get(self, path: str, query: dict[str, str]) -> dict[str, Any]:
         try:
             answer = await self._http.get(path, params=query)
             data = answer.json()
+            text = json.dumps(data, ensure_ascii=False).encode()  # fails for broken Unicode
         except (httpx.HTTPError, ValueError) as error:
             # "from None", because the original error can hold the request with the token.
             raise NoAnswer(type(error).__name__) from None
-        if not isinstance(data, dict):
-            raise NoAnswer("Not an object")
+        if not isinstance(data, dict) or rb"\u0000" in text:  # PostgreSQL refuses a zero byte
+            raise NoAnswer("Not usable")
         if "error" in data:
             code = data["error"].get("code") if isinstance(data["error"], dict) else None
             raise Refused(code if type(code) is int else None)
         if answer.status_code != 200:
             raise NoAnswer(f"Status {answer.status_code}")
         return data
+
+
+def _read_template(data: Any) -> MetaTemplate:
+    if isinstance(data, dict):
+        texts = [data.get(name) for name in ("id", "name", "language", "category", "status")]
+        parts = data.get("components")
+        good_parts = isinstance(parts, list) and all(isinstance(part, dict) for part in parts)
+        if good_parts and all(isinstance(text, str) and 0 < len(text) <= 600 for text in texts):
+            return MetaTemplate(*texts, components=parts)
+    raise NoAnswer("A template is not complete")
 
 
 def _word(value: Any, pattern: str | re.Pattern = WORD) -> str | None:
