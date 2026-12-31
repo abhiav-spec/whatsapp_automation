@@ -152,6 +152,8 @@ def test_the_api_starts_without_whatsapp_settings(new_settings, whatsapp_setting
         ("graph_api_version", "26.0"),
         ("graph_api_version", "v25.0/me"),
         ("graph_api_address", "http://example.com"),
+        ("rabbitmq_url", "http://user:pass@host/"),
+        ("rabbitmq_url", "amqp:///no-host"),
     ],
 )
 def test_wrong_settings_are_refused_without_showing_them(new_settings, name, value):
@@ -210,3 +212,18 @@ def test_an_error_on_a_later_page_is_passed_on(ask, meta):
     meta.while_answering = lambda: meta.fail(4)
     with pytest.raises(Refused):
         ask("get_templates")
+
+
+def test_a_message_goes_to_our_number_with_the_token(meta, new_settings, whatsapp_settings):
+    async def run():
+        whatsapp = create_whatsapp_client(new_settings(**whatsapp_settings))
+        try:
+            return await whatsapp.send({"to": "91"})
+        finally:
+            await whatsapp.close()
+
+    assert asyncio.run(run()) == "wamid.1"
+    assert meta.sent == [{"to": "91"}]
+    assert meta.requests == [
+        {"path": f"/v25.0/{PHONE_NUMBER_ID}/messages", "authorization": f"Bearer {TOKEN}"}
+    ]

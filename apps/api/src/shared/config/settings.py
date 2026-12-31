@@ -57,6 +57,7 @@ class Settings(DatabaseSettings):
     whatsapp_phone_number_id: str | None = None
     whatsapp_messaging_account_id: str | None = None
     graph_api_version: str | None = None
+    rabbitmq_url: SecretStr | None = None  # without it, nothing is sent
     marketing_rate_inr: Decimal = Field(Decimal("0.8631"), gt=0, lt=100)  # for one message, before GST
     max_marketing_per_7_days: int = Field(2, ge=1, le=50)  # for one customer
     require_admin_approval: bool = False
@@ -102,6 +103,14 @@ class Settings(DatabaseSettings):
     def must_be_a_version(cls, value: str | None) -> str | None:
         if value and not re.fullmatch(r"v[0-9]{1,3}\.[0-9]", value):
             raise ValueError("must look like v25.0")
+        return value
+
+    @field_validator("rabbitmq_url")
+    @classmethod
+    def must_be_rabbitmq(cls, value: SecretStr | None) -> SecretStr | None:
+        url = urlsplit(value.get_secret_value()) if value else None
+        if url and (url.scheme not in {"amqp", "amqps"} or not url.hostname):
+            raise ValueError("must look like amqp://user:password@host:5672/")
         return value
 
     @field_validator("graph_api_address")

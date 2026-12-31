@@ -186,6 +186,7 @@ whatsapp-marketing/
 │   │   │   │   │   ├── health.py                               # Database check
 │   │   │   │   │   ├── errors.py                               # Which database rule refused a change
 │   │   │   │   │   └── models/                                 # SQLAlchemy models, all 24 tables
+│   │   │   │   │       ├── all_models.py                       # Loads every table
 │   │   │   │   │       ├── base.py                             # ID and time columns
 │   │   │   │   │       ├── user.py                             # users, sessions, tokens, OTP
 │   │   │   │   │       ├── contact.py                          # contacts, tags, contact_tags, suppressed_phones
@@ -202,11 +203,9 @@ whatsapp-marketing/
 │   │   │   │   │       ├── audit_log.py                        # audit_logs
 │   │   │   │   │       └── whatsapp_account.py                 # whatsapp_account
 │   │   │   │   ├── queue/                                      # The only code that talks to RabbitMQ
-│   │   │   │   │   ├── connection.py
+│   │   │   │   │   ├── connection.py                           # Connect, and publish with confirmation
 │   │   │   │   │   ├── topology.py                             # Queue names and settings
-│   │   │   │   │   ├── publisher.py                            # Producer with confirmation
-│   │   │   │   │   ├── consumer.py                             # Acknowledge, retry, failed queue
-│   │   │   │   │   └── health.py                               # Queue check
+│   │   │   │   │   └── consumer.py                             # Acknowledge, retry, failed queue
 │   │   │   │   ├── whatsapp/                                   # The only code that talks to Meta
 │   │   │   │   │   ├── client.py                               # Calls the Cloud API
 │   │   │   │   │   ├── payload_builder.py                      # Build messages
@@ -423,6 +422,7 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── list_consent_history_service.py     # Used by the contacts module
 │   │   │   │   │   │   ├── record_consent_service.py
 │   │   │   │   │   │   ├── record_opt_out_service.py
+│   │   │   │   │   │   ├── record_whatsapp_opt_out_service.py  # Used by the messages module
 │   │   │   │   │   │   ├── reverse_opt_out_service.py
 │   │   │   │   │   │   └── save_file_consents_service.py       # Used by the imports module
 │   │   │   │   │   ├── repositories/                           # Database queries
@@ -493,6 +493,7 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── pause_campaign_service.py
 │   │   │   │   │   │   ├── preview_campaign_service.py
 │   │   │   │   │   │   ├── resume_campaign_service.py
+│   │   │   │   │   │   ├── sending_campaign_service.py         # Used by the messages module
 │   │   │   │   │   │   ├── start_campaign_service.py           # Now, or wait for its time
 │   │   │   │   │   │   ├── test_campaign_service.py
 │   │   │   │   │   │   └── update_campaign_service.py
@@ -523,8 +524,10 @@ whatsapp-marketing/
 │   │   │   │   ├── messages/                                   # Sending queue (no API, used by workers)
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── check_message_service.py            # Every rule, just before sending
 │   │   │   │   │   │   ├── daily_limit_service.py              # Meta's 24-hour limit
 │   │   │   │   │   │   ├── queue_messages_service.py           # Used by the campaigns module
+│   │   │   │   │   │   ├── save_result_service.py              # What Meta's answer means
 │   │   │   │   │   │   ├── send_message_service.py             # Check the rules, then send once
 │   │   │   │   │   │   ├── update_status_service.py            # Move a status forward only
 │   │   │   │   │   │   └── weekly_limit_service.py             # Limit per customer in 7 days
@@ -533,11 +536,13 @@ whatsapp-marketing/
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
 │   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── message_constants.py                # Speed and waiting times
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   │   └── message_task_handler.py             # Consumer: handles one send task
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   │   ├── mark_stuck_messages_job.py          # Unclear results become unknown
-│   │   │   │   │   │   └── publish_messages_job.py             # Producer: queued rows to RabbitMQ
+│   │   │   │   │   │   ├── publish_messages_job.py             # Producer: queued rows to RabbitMQ
+│   │   │   │   │   │   └── report_failed_tasks_job.py          # Alert for the admin
 │   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   ├── webhooks/                                   # Events from Meta
 │   │   │   │   │   ├── router.py                               # Addresses of this module
@@ -738,6 +743,7 @@ whatsapp-marketing/
 │   │   │   │   ├── modules/tags/                               # Create and list
 │   │   │   │   ├── modules/users/                              # Who may use it, create, list, change, activity
 │   │   │   │   ├── modules/campaigns/                          # Drafts, confirm, control, jobs
+│   │   │   │   ├── modules/messages/                           # Sending, retries, limits and the queue
 │   │   │   │   ├── modules/templates/                          # Copy from Meta, list
 │   │   │   │   ├── modules/whatsapp_account/                   # Check, emergency stop, start again
 │   │   │   │   └── test_database.py                            # Migration and schema document match

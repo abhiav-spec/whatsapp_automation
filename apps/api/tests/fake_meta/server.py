@@ -26,6 +26,7 @@ def template(name: str = "offer", body: str = "Hi {{1}}, get {{2}} off.", *parts
 
 class FakeMeta:
     def __init__(self) -> None:
+        self.lock = threading.Lock()
         self.reset()
         fake = self
 
@@ -57,6 +58,29 @@ class FakeMeta:
                 except OSError:
                     pass  # the client did not wait
 
+            def do_POST(self) -> None:
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                with fake.lock:
+                    fake.sent.append(body)
+                    fake.requests.append({"path": self.path, "authorization": self.headers["Authorization"]})
+                    number = len(fake.sent)
+                status, answer = fake.status, fake.body
+                if fake.good:
+                    answer = json.dumps(
+                        {"messages": [{"id": f"wamid.{number}", "message_status": "accepted"}]}
+                    )
+                    answer = answer.encode()
+                if fake.while_answering:
+                    fake.while_answering()
+                time.sleep(fake.delay)
+                try:
+                    self.send_response(status)
+                    self.send_header("Content-Length", str(len(answer)))
+                    self.end_headers()
+                    self.wfile.write(answer)
+                except OSError:
+                    pass  # the client did not wait
+
             def log_message(self, *_) -> None:
                 pass
 
@@ -66,6 +90,7 @@ class FakeMeta:
 
     def reset(self) -> None:
         self.requests: list[dict] = []
+        self.sent: list[dict] = []  # bodies of the messages
         self.delay = 0.0
         self.while_answering: Callable[[], None] | None = None
         self.pages: list[list[dict]] = [[]]

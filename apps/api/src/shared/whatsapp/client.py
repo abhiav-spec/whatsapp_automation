@@ -11,6 +11,7 @@ from fastapi import Depends, Request
 from shared.config.settings import Settings
 
 TIMEOUT = httpx.Timeout(10)
+SEND_TIMEOUT = httpx.Timeout(30, connect=10)  # an unclear result is worse than a slow one
 NUMBER_FIELDS = "display_phone_number,quality_rating,status,whatsapp_business_manager_messaging_limit"
 TEMPLATE_FIELDS = "id,name,language,category,status,components"
 MAX_PAGES = 200
@@ -24,6 +25,10 @@ class WhatsAppError(Exception):
 
 class NoAnswer(WhatsAppError):
     """No connection, no answer in time, or an answer that makes no sense."""
+
+
+class NotSent(NoAnswer):
+    """There was no connection at all, so Meta cannot have received anything."""
 
 
 class Refused(WhatsAppError):
@@ -100,11 +105,27 @@ class WhatsAppClient:
             query["after"] = after
         raise NoAnswer("Too many pages")
 
+    async def send(self, payload: dict[str, Any]) -> str:
+        """Return Meta's message ID. After NoAnswer nobody knows if the message was sent, except NotSent."""
+        path = f"/{self.phone_number_id}/messages"
+        data = await self._ask("POST", path, json=payload, timeout=SEND_TIMEOUT)
+        messages = data.get("messages")
+        first = messages[0] if isinstance(messages, list) and messages else None
+        message_id = first.get("id") if isinstance(first, dict) else None
+        if not isinstance(message_id, str) or not 0 < len(message_id) <= 500:
+            raise NoAnswer("No message ID")
+        return message_id
+
     async def _get(self, path: str, query: dict[str, str]) -> dict[str, Any]:
+        return await self._ask("GET", path, params=query)
+
+    async def _ask(self, method: str, path: str, **details: Any) -> dict[str, Any]:
         try:
-            answer = await self._http.get(path, params=query)
+            answer = await self._http.request(method, path, **details)
             data = answer.json()
             text = json.dumps(data, ensure_ascii=False).encode()  # fails for broken Unicode
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as error:
+            raise NotSent(type(error).__name__) from None
         except (httpx.HTTPError, ValueError) as error:
             # "from None", because the original error can hold the request with the token.
             raise NoAnswer(type(error).__name__) from None

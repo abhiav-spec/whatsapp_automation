@@ -20,3 +20,8 @@ async def list_audience(
 async def lock_by_phone(db: AsyncSession, phone: str) -> Contact | None:
     contact_id = await find_contact_id_by_phone(db, phone)
     return await find_contact(db, contact_id, lock=True) if contact_id else None
+
+
+async def lock_for_message(db: AsyncSession, contact_id: UUID) -> Contact | None:
+    """None if the customer was erased. Until the transaction ends, nobody can say STOP."""
+    return await find_contact(db, contact_id, lock=True)
