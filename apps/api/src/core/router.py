@@ -9,6 +9,7 @@ from modules.health.router import router as health_router
 from modules.imports.router import router as imports_router
 from modules.tags.router import router as tags_router
 from modules.users.router import router as users_router
+from modules.whatsapp_account.router import router as whatsapp_account_router
 from shared.constants.cookies import API_PATH
 
 
@@ -20,3 +21,4 @@ def add_routers(app: FastAPI) -> None:
     app.include_router(imports_router, prefix=API_PATH)
     app.include_router(tags_router, prefix=API_PATH)
     app.include_router(consent_router, prefix=API_PATH)
+    app.include_router(whatsapp_account_router, prefix=API_PATH)

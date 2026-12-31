@@ -3,9 +3,11 @@
 Values come from real environment variables first, then from apps/api/.env.
 """
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
+from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet
 from pydantic import SecretStr, field_validator, model_validator
@@ -49,6 +51,12 @@ class Settings(DatabaseSettings):
     phone_hash_secret: SecretStr
     admin_portal_origin: str = "http://localhost:5173"
     staff_portal_origin: str = "http://localhost:5174"
+    # The API also starts without these four, so the rest can be used before Meta is set up.
+    whatsapp_access_token: SecretStr | None = None
+    whatsapp_phone_number_id: str | None = None
+    whatsapp_messaging_account_id: str | None = None
+    graph_api_version: str | None = None
+    graph_api_address: str = "https://graph.facebook.com"  # changed only by tests
 
     @field_validator("jwt_secret", "phone_hash_secret")
     @classmethod
@@ -71,12 +79,51 @@ class Settings(DatabaseSettings):
     def no_trailing_slash(cls, value: str) -> str:
         return value.rstrip("/")
 
+    @field_validator("whatsapp_access_token")
+    @classmethod
+    def must_be_one_word(cls, value: SecretStr | None) -> SecretStr | None:
+        if value and not re.fullmatch(r"[!-~]+", value.get_secret_value()):
+            raise ValueError("must be the token only, without spaces")
+        return value
+
+    @field_validator("whatsapp_phone_number_id", "whatsapp_messaging_account_id")
+    @classmethod
+    def must_be_an_id(cls, value: str | None) -> str | None:
+        if value and not re.fullmatch(r"[0-9]{5,30}", value):
+            raise ValueError("must be the ID from Meta's page, digits only. It is not the phone number")
+        return value
+
+    @field_validator("graph_api_version")
+    @classmethod
+    def must_be_a_version(cls, value: str | None) -> str | None:
+        if value and not re.fullmatch(r"v[0-9]{1,3}\.[0-9]", value):
+            raise ValueError("must look like v25.0")
+        return value
+
+    @field_validator("graph_api_address")
+    @classmethod
+    def must_be_safe(cls, value: str) -> str:
+        url = urlsplit(value)  # the access token is sent here
+        if url.scheme != "https" and url.hostname not in {"localhost", "127.0.0.1"}:
+            raise ValueError("must start with https://")
+        return value.rstrip("/")
+
     @model_validator(mode="after")
     def production_needs_https(self) -> Self:
         origins = (self.admin_portal_origin, self.staff_portal_origin)
         if self.is_production and not all(origin.startswith("https://") for origin in origins):
             raise ValueError("ADMIN_PORTAL_ORIGIN and STAFF_PORTAL_ORIGIN must start with https://")
         return self
+
+    @property
+    def missing_whatsapp_settings(self) -> list[str]:
+        names = (
+            "whatsapp_access_token",
+            "whatsapp_phone_number_id",
+            "whatsapp_messaging_account_id",
+            "graph_api_version",
+        )
+        return [name.upper() for name in names if not getattr(self, name)]
 
     @property
     def is_production(self) -> bool:

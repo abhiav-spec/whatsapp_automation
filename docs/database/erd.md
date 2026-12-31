@@ -47,7 +47,7 @@ A reply can have no contact when the sender is unknown, and no rule when nothing
 | recovery\_codes | Hashes of the one-time recovery codes | users |
 | audit\_logs | Who did what and when; cannot be edited | users |
 | alerts | Problems for an admin, such as an expired token | users, when resolved |
-| whatsapp\_account | Daily limit, quality rating and emergency pause | None |
+| whatsapp\_account | Daily limit, quality rating, last check and emergency pause | None |
 | suppressed\_phones | Scrambled numbers of erased customers who had opted out | None; checked when a contact is added |
 
 The WhatsApp access token and App Secret are never stored in the database.
