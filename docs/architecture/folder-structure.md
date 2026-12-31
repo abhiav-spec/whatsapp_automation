@@ -340,13 +340,15 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── get_contact_service.py
 │   │   │   │   │   │   ├── list_contacts_service.py
 │   │   │   │   │   │   ├── lock_contact_service.py             # Used by the consent module too
+│   │   │   │   │   │   ├── save_many_contacts_service.py       # Used by the imports module
 │   │   │   │   │   │   └── update_contact_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
 │   │   │   │   │   │   ├── contact_tags_repository.py          # Tags of customers
 │   │   │   │   │   │   ├── create_contact_repository.py
 │   │   │   │   │   │   ├── erase_contact_repository.py
 │   │   │   │   │   │   ├── get_contact_repository.py           # Find or lock one customer
-│   │   │   │   │   │   └── list_contacts_repository.py
+│   │   │   │   │   │   ├── list_contacts_repository.py
+│   │   │   │   │   │   └── save_many_contacts_repository.py    # Thousands of customers, a few queries
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   ├── contact_filters.py                  # Shared by the list and the export
 │   │   │   │   │   │   ├── create_contact_validation.py
@@ -368,6 +370,7 @@ whatsapp-marketing/
 │   │   │   │   │   ├── services/                               # Business rules
 │   │   │   │   │   │   ├── check_tags_service.py               # Used by other modules
 │   │   │   │   │   │   ├── create_tag_service.py
+│   │   │   │   │   │   ├── get_or_create_tags_service.py       # Used by the imports module
 │   │   │   │   │   │   └── list_tags_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
 │   │   │   │   │   │   ├── create_tag_repository.py
@@ -383,27 +386,26 @@ whatsapp-marketing/
 │   │   │   │   ├── imports/                                    # Excel and CSV upload
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
-│   │   │   │   │   │   ├── import_contacts_controller.py       # POST /contacts/import
+│   │   │   │   │   │   ├── download_rejections_controller.py   # GET /imports/{id}/rejections
 │   │   │   │   │   │   ├── get_import_controller.py            # GET /imports/{id}
-│   │   │   │   │   │   └── download_rejections_controller.py   # GET /imports/{id}/rejections
+│   │   │   │   │   │   └── import_contacts_controller.py       # POST /contacts/import
 │   │   │   │   │   ├── services/                               # Business rules
-│   │   │   │   │   │   ├── import_contacts_service.py
+│   │   │   │   │   │   ├── download_rejections_service.py
+│   │   │   │   │   │   ├── forget_rejected_rows_service.py     # Used when a customer is erased
 │   │   │   │   │   │   ├── get_import_service.py
-│   │   │   │   │   │   └── download_rejections_service.py
+│   │   │   │   │   │   ├── process_import_service.py           # Save the rows, in the background
+│   │   │   │   │   │   └── start_import_service.py             # Check the file and accept it
 │   │   │   │   │   ├── repositories/                           # Database queries
-│   │   │   │   │   │   ├── import_contacts_repository.py
-│   │   │   │   │   │   ├── get_import_repository.py
-│   │   │   │   │   │   └── download_rejections_repository.py
+│   │   │   │   │   │   ├── imports_repository.py               # One row per uploaded file
+│   │   │   │   │   │   └── rejections_repository.py            # Bad rows with their reason
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
-│   │   │   │   │   │   └── import_contacts_validation.py
+│   │   │   │   │   │   └── uploaded_file.py                    # Take the file from the request, check its size
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │   │   ├── import_contacts_dto.py
-│   │   │   │   │   │   └── get_import_dto.py
+│   │   │   │   │   │   └── import_dto.py                       # Status and totals
 │   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   │   └── import_constants.py                 # File types, 10 MB limit, column names
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
-│   │   │   │   │   │   └── delete_old_rejections_job.py        # Remove rejected rows after 30 days
 │   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   │       ├── file_reader_util.py                 # Read .xlsx and .csv safely
 │   │   │   │   │       └── row_check_util.py                   # Check each row
@@ -418,7 +420,8 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── list_consent_history_service.py     # Used by the contacts module
 │   │   │   │   │   │   ├── record_consent_service.py
 │   │   │   │   │   │   ├── record_opt_out_service.py
-│   │   │   │   │   │   └── reverse_opt_out_service.py
+│   │   │   │   │   │   ├── reverse_opt_out_service.py
+│   │   │   │   │   │   └── save_file_consents_service.py       # Used by the imports module
 │   │   │   │   │   ├── repositories/                           # Database queries
 │   │   │   │   │   │   ├── add_consent_event_repository.py     # Add one event
 │   │   │   │   │   │   └── list_consent_events_repository.py   # Consent history
@@ -725,6 +728,7 @@ whatsapp-marketing/
 │   │   │   │   ├── modules/health/
 │   │   │   │   ├── modules/contacts/                           # Create, find, change, export, erase
 │   │   │   │   ├── modules/consent/                            # Agree, STOP, undo a STOP
+│   │   │   │   ├── modules/imports/                            # Uploads, bad rows, faults halfway
 │   │   │   │   ├── modules/tags/                               # Create and list
 │   │   │   │   ├── modules/users/                              # Who may use it, create, list, change, activity
 │   │   │   │   └── test_database.py                            # Migration and schema document match
@@ -892,6 +896,7 @@ whatsapp-marketing/
 │   │   ├── users.md                                            # How staff accounts work
 │   │   ├── contacts.md                                         # How customers and tags work
 │   │   ├── consent.md                                          # How permission and STOP work
+│   │   ├── imports.md                                          # How Excel and CSV uploads work
 │   │   └── folder-structure.md                                 # This document
 │   ├── database/
 │   │   ├── erd.md

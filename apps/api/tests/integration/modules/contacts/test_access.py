@@ -1,4 +1,4 @@
-"""Who may use the contacts, consent and tags APIs."""
+"""Who may use the contacts, imports, consent and tags APIs."""
 
 from uuid import uuid4
 
@@ -12,6 +12,9 @@ FOR_ALL = [
     ("PATCH", "/contacts/{id}"),
     ("POST", "/contacts/{id}/consent"),
     ("POST", "/contacts/{id}/opt-out"),
+    ("POST", "/contacts/import"),
+    ("GET", "/imports/{id}"),
+    ("GET", "/imports/{id}/rejections"),
     ("POST", "/tags"),
     ("GET", "/tags"),
 ]
@@ -47,7 +50,14 @@ def test_admins_can_do_everything_staff_can(admin):
 
 
 @pytest.mark.parametrize(
-    "path", ["/contacts", "/tags", f"/contacts/{uuid4()}/consent", f"/contacts/{uuid4()}/opt-out"]
+    "path",
+    [
+        "/contacts",
+        "/contacts/import",
+        "/tags",
+        f"/contacts/{uuid4()}/consent",
+        f"/contacts/{uuid4()}/opt-out",
+    ],
 )
 def test_changes_need_the_csrf_token(staff, path):
     staff.csrf = ""
@@ -56,10 +66,13 @@ def test_changes_need_the_csrf_token(staff, path):
 
 def test_the_lists_above_are_complete(app):
     found = {
-        (method.upper(), path.replace("/api/v1", "").replace("{contact_id}", "{id}"))
+        (
+            method.upper(),
+            path.replace("/api/v1", "").replace("{contact_id}", "{id}").replace("{import_id}", "{id}"),
+        )
         for path, methods in app.openapi()["paths"].items()
         for method in methods
-        if path.startswith(("/api/v1/contacts", "/api/v1/tags"))
+        if path.startswith(("/api/v1/contacts", "/api/v1/imports", "/api/v1/tags"))
     }
     assert found == set(FOR_ALL + FOR_ADMINS)
 

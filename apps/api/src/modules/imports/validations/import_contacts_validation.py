@@ -1,1 +1,0 @@
-"""Import contacts validation."""

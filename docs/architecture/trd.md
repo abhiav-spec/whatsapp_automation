@@ -122,7 +122,7 @@ All paths start with /api/v1 except the webhook and health check. Staff requests
 | GET, POST, PATCH /auto-replies | Admin | View and edit automatic replies |
 | GET /follow-ups, POST /follow-ups/{id}/close | Admin, staff for own | See customers who need a person, and close with a note |
 
-Smaller supporting APIs, such as tags, alerts, import results and the dashboard, are listed with all 50 APIs in [folder-structure.md](folder-structure.md).
+Smaller supporting APIs, such as tags, alerts, import results and the dashboard, are listed with all 55 APIs in [folder-structure.md](folder-structure.md).
 
 When an erased customer had opted out, the system keeps only a one-way keyed hash of the phone number, so a later import cannot message them again.
 

@@ -20,6 +20,7 @@ class AuditAction(StrEnum):
     CONTACT_CREATED = "contact.created"
     CONTACT_UPDATED = "contact.updated"
     CONTACTS_EXPORTED = "contact.exported"  # contact.erase is written by the database itself
+    CONTACTS_IMPORTED = "contact.imported"
     TAG_CREATED = "tag.created"
     CONSENT_GRANTED = "consent.granted"
     CONSENT_OPTED_OUT = "consent.opted_out"

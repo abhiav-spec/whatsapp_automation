@@ -90,6 +90,10 @@ class Browser:
     def patch(self, path: str, body: dict, **extra) -> httpx.Response:
         return self.http.patch(path, json=body, headers={"X-CSRF-Token": self.csrf}, **extra)
 
+    def upload(self, data: bytes, name: str = "customers.csv") -> httpx.Response:
+        headers = {"X-CSRF-Token": self.csrf}
+        return self.http.post("/contacts/import", files={"file": (name, data)}, headers=headers)
+
     def login(self, email: str, password: str = PASSWORD) -> httpx.Response:
         answer = self.post("/auth/login", {"email": email, "password": password})
         if answer.status_code == 200 and answer.json()["session"]:
