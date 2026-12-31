@@ -1,1 +1,0 @@
-"""Get campaign repository."""

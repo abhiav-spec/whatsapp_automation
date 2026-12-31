@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 
 from modules.auth.router import router as auth_router
+from modules.campaigns.router import router as campaigns_router
 from modules.consent.router import router as consent_router
 from modules.contacts.router import router as contacts_router
 from modules.health.router import router as health_router
@@ -24,3 +25,4 @@ def add_routers(app: FastAPI) -> None:
     app.include_router(consent_router, prefix=API_PATH)
     app.include_router(whatsapp_account_router, prefix=API_PATH)
     app.include_router(templates_router, prefix=API_PATH)
+    app.include_router(campaigns_router, prefix=API_PATH)

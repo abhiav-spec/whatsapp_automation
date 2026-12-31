@@ -4,13 +4,14 @@ Values come from real environment variables first, then from apps/api/.env.
 """
 
 import re
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
@@ -56,6 +57,9 @@ class Settings(DatabaseSettings):
     whatsapp_phone_number_id: str | None = None
     whatsapp_messaging_account_id: str | None = None
     graph_api_version: str | None = None
+    marketing_rate_inr: Decimal = Field(Decimal("0.8631"), gt=0, lt=100)  # for one message, before GST
+    max_marketing_per_7_days: int = Field(2, ge=1, le=50)  # for one customer
+    require_admin_approval: bool = False
     graph_api_address: str = "https://graph.facebook.com"  # changed only by tests
 
     @field_validator("jwt_secret", "phone_hash_secret")

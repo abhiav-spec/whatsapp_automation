@@ -1,1 +1,0 @@
-"""Approve campaign dto."""

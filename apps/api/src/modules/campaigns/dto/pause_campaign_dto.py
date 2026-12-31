@@ -1,1 +1,0 @@
-"""Pause campaign dto."""

@@ -9,6 +9,7 @@ from datetime import timedelta
 import pytest
 from factories import error_code, wait_for_locks
 from fake_meta.server import PHONE_NUMBER_ID, TOKEN
+from sqlalchemy.exc import OperationalError
 
 from core import cli
 from modules.whatsapp_account.jobs.refresh_account_job import refresh_account_job
@@ -384,3 +385,19 @@ def test_the_command_explains_an_old_database(command, db):
     finally:
         db.rows("alter table whatsapp_account rename column away to check_error")
     assert code == 1 and "alembic upgrade head" in text
+
+
+def test_a_job_with_a_database_fault_runs_again(monkeypatch, caplog):
+    monkeypatch.setattr(dispatcher, "AFTER_A_FAULT", timedelta(0))
+    stop = asyncio.Event()
+    runs = []
+
+    async def job():
+        runs.append(1)
+        if len(runs) == 3:
+            stop.set()
+        raise OperationalError("secret query", {}, Exception("secret"))
+
+    asyncio.run(dispatcher.repeat(job, stop))
+    assert len(runs) == 3
+    assert "job failed: OperationalError" in caplog.text and "secret" not in caplog.text
