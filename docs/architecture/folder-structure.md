@@ -335,6 +335,7 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── list_contacts_controller.py         # GET /contacts
 │   │   │   │   │   │   └── update_contact_controller.py        # PATCH /contacts/{id}
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── audience_service.py                 # Used by the campaigns module
 │   │   │   │   │   │   ├── create_contact_service.py
 │   │   │   │   │   │   ├── erase_contact_service.py
 │   │   │   │   │   │   ├── export_contacts_service.py
@@ -344,6 +345,7 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── save_many_contacts_service.py       # Used by the imports module
 │   │   │   │   │   │   └── update_contact_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── audience_repository.py              # Customers of a campaign
 │   │   │   │   │   │   ├── contact_tags_repository.py          # Tags of customers
 │   │   │   │   │   │   ├── create_contact_repository.py
 │   │   │   │   │   │   ├── erase_contact_repository.py
@@ -444,9 +446,11 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── list_templates_controller.py        # GET /templates
 │   │   │   │   │   │   └── sync_templates_controller.py        # POST /templates/sync
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── get_template_service.py             # Used by the campaigns module
 │   │   │   │   │   │   ├── list_templates_service.py
 │   │   │   │   │   │   └── sync_templates_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── get_template_repository.py
 │   │   │   │   │   │   ├── list_templates_repository.py
 │   │   │   │   │   │   └── sync_templates_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
@@ -465,87 +469,75 @@ whatsapp-marketing/
 │   │   │   │   ├── campaigns/                                  # Create, approve and control campaigns
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
-│   │   │   │   │   │   ├── create_campaign_controller.py       # POST /campaigns
-│   │   │   │   │   │   ├── list_campaigns_controller.py        # GET /campaigns
-│   │   │   │   │   │   ├── get_campaign_controller.py          # GET /campaigns/{id}
-│   │   │   │   │   │   ├── update_campaign_controller.py       # PATCH /campaigns/{id}
-│   │   │   │   │   │   ├── preview_campaign_controller.py      # GET /campaigns/{id}/preview
-│   │   │   │   │   │   ├── test_campaign_controller.py         # POST /campaigns/{id}/test
-│   │   │   │   │   │   ├── confirm_campaign_controller.py      # POST /campaigns/{id}/confirm
 │   │   │   │   │   │   ├── approve_campaign_controller.py      # POST /campaigns/{id}/approve
+│   │   │   │   │   │   ├── cancel_campaign_controller.py       # POST /campaigns/{id}/cancel
+│   │   │   │   │   │   ├── confirm_campaign_controller.py      # POST /campaigns/{id}/confirm
+│   │   │   │   │   │   ├── create_campaign_controller.py       # POST /campaigns
+│   │   │   │   │   │   ├── get_campaign_controller.py          # GET /campaigns/{id}
+│   │   │   │   │   │   ├── list_campaigns_controller.py        # GET /campaigns
 │   │   │   │   │   │   ├── pause_campaign_controller.py        # POST /campaigns/{id}/pause
+│   │   │   │   │   │   ├── preview_campaign_controller.py      # GET /campaigns/{id}/preview
 │   │   │   │   │   │   ├── resume_campaign_controller.py       # POST /campaigns/{id}/resume
-│   │   │   │   │   │   └── cancel_campaign_controller.py       # POST /campaigns/{id}/cancel
+│   │   │   │   │   │   ├── test_campaign_controller.py         # POST /campaigns/{id}/test
+│   │   │   │   │   │   └── update_campaign_controller.py       # PATCH /campaigns/{id}
 │   │   │   │   │   ├── services/                               # Business rules
-│   │   │   │   │   │   ├── create_campaign_service.py
-│   │   │   │   │   │   ├── list_campaigns_service.py
-│   │   │   │   │   │   ├── get_campaign_service.py
-│   │   │   │   │   │   ├── update_campaign_service.py
-│   │   │   │   │   │   ├── preview_campaign_service.py
-│   │   │   │   │   │   ├── test_campaign_service.py
-│   │   │   │   │   │   ├── confirm_campaign_service.py
 │   │   │   │   │   │   ├── approve_campaign_service.py
+│   │   │   │   │   │   ├── campaign_log_service.py             # Who did what
+│   │   │   │   │   │   ├── cancel_campaign_service.py
+│   │   │   │   │   │   ├── check_campaign_service.py           # Can the template be used?
+│   │   │   │   │   │   ├── confirm_campaign_service.py
+│   │   │   │   │   │   ├── create_campaign_service.py
+│   │   │   │   │   │   ├── find_campaign_service.py            # Staff see only their own
+│   │   │   │   │   │   ├── get_campaign_service.py
+│   │   │   │   │   │   ├── list_campaigns_service.py
 │   │   │   │   │   │   ├── pause_campaign_service.py
+│   │   │   │   │   │   ├── preview_campaign_service.py
 │   │   │   │   │   │   ├── resume_campaign_service.py
-│   │   │   │   │   │   └── cancel_campaign_service.py
+│   │   │   │   │   │   ├── start_campaign_service.py           # Now, or wait for its time
+│   │   │   │   │   │   ├── test_campaign_service.py
+│   │   │   │   │   │   └── update_campaign_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
-│   │   │   │   │   │   ├── create_campaign_repository.py
-│   │   │   │   │   │   ├── list_campaigns_repository.py
-│   │   │   │   │   │   ├── get_campaign_repository.py
-│   │   │   │   │   │   ├── update_campaign_repository.py
-│   │   │   │   │   │   ├── preview_campaign_repository.py
-│   │   │   │   │   │   ├── test_campaign_repository.py
-│   │   │   │   │   │   ├── confirm_campaign_repository.py
-│   │   │   │   │   │   ├── approve_campaign_repository.py
-│   │   │   │   │   │   ├── pause_campaign_repository.py
-│   │   │   │   │   │   ├── resume_campaign_repository.py
-│   │   │   │   │   │   └── cancel_campaign_repository.py
+│   │   │   │   │   │   └── campaigns_repository.py             # Read and lock campaigns
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
+│   │   │   │   │   │   ├── campaign_input.py                   # Variables and audience
+│   │   │   │   │   │   ├── confirm_campaign_validation.py
 │   │   │   │   │   │   ├── create_campaign_validation.py
 │   │   │   │   │   │   ├── list_campaigns_validation.py
-│   │   │   │   │   │   ├── update_campaign_validation.py
 │   │   │   │   │   │   ├── test_campaign_validation.py
-│   │   │   │   │   │   └── confirm_campaign_validation.py
+│   │   │   │   │   │   └── update_campaign_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │   │   ├── create_campaign_dto.py
-│   │   │   │   │   │   ├── list_campaigns_dto.py
+│   │   │   │   │   │   ├── campaign_dto.py                     # One campaign
 │   │   │   │   │   │   ├── get_campaign_dto.py
-│   │   │   │   │   │   ├── update_campaign_dto.py
-│   │   │   │   │   │   ├── preview_campaign_dto.py
-│   │   │   │   │   │   ├── test_campaign_dto.py
-│   │   │   │   │   │   ├── confirm_campaign_dto.py
-│   │   │   │   │   │   ├── approve_campaign_dto.py
-│   │   │   │   │   │   ├── pause_campaign_dto.py
-│   │   │   │   │   │   ├── resume_campaign_dto.py
-│   │   │   │   │   │   └── cancel_campaign_dto.py
+│   │   │   │   │   │   ├── list_campaigns_dto.py
+│   │   │   │   │   │   └── preview_campaign_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
-│   │   │   │   │   │   └── campaign_status.py                  # draft, scheduled, sending...
+│   │   │   │   │   │   └── campaign_constants.py               # Limits and times
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
-│   │   │   │   │   │   ├── start_scheduled_campaigns_job.py    # Start campaigns when their time comes
-│   │   │   │   │   │   └── complete_campaigns_job.py           # Mark finished campaigns
+│   │   │   │   │   │   ├── complete_campaigns_job.py           # Mark finished campaigns
+│   │   │   │   │   │   └── start_scheduled_campaigns_job.py    # Start campaigns when their time comes
 │   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   │       ├── audience_util.py                    # Tags to customer list
 │   │   │   │   │       ├── cost_util.py                        # Rupees with GST
-│   │   │   │   │       └── campaign_access_util.py             # Staff see only their own
+│   │   │   │   │       └── message_values_util.py              # Values for one customer
 │   │   │   │   ├── messages/                                   # Sending queue (no API, used by workers)
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── daily_limit_service.py              # Meta's 24-hour limit
+│   │   │   │   │   │   ├── queue_messages_service.py           # Used by the campaigns module
 │   │   │   │   │   │   ├── send_message_service.py             # Check the rules, then send once
 │   │   │   │   │   │   ├── update_status_service.py            # Move a status forward only
-│   │   │   │   │   │   ├── daily_limit_service.py              # Meta's 24-hour limit
 │   │   │   │   │   │   └── weekly_limit_service.py             # Limit per customer in 7 days
 │   │   │   │   │   ├── repositories/                           # Database queries
 │   │   │   │   │   │   └── message_repository.py               # Lock, update and count messages
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
 │   │   │   │   │   ├── constants/                              # Fixed values
-│   │   │   │   │   │   └── message_status.py                   # queued, sending, accepted...
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   │   └── message_task_handler.py             # Consumer: handles one send task
 │   │   │   │   │   ├── jobs/                                   # Background tasks
-│   │   │   │   │   │   ├── publish_messages_job.py             # Producer: queued rows to RabbitMQ
-│   │   │   │   │   │   └── mark_stuck_messages_job.py          # Unclear results become unknown
+│   │   │   │   │   │   ├── mark_stuck_messages_job.py          # Unclear results become unknown
+│   │   │   │   │   │   └── publish_messages_job.py             # Producer: queued rows to RabbitMQ
 │   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   ├── webhooks/                                   # Events from Meta
 │   │   │   │   │   ├── router.py                               # Addresses of this module
@@ -690,6 +682,7 @@ whatsapp-marketing/
 │   │   │   │   │   ├── services/                               # Business rules
 │   │   │   │   │   │   ├── emergency_pause_service.py          # Stop all sending after a serious error
 │   │   │   │   │   │   ├── get_account_status_service.py
+│   │   │   │   │   │   ├── get_daily_limit_service.py          # Used by the campaigns module
 │   │   │   │   │   │   ├── refresh_account_service.py          # Ask Meta and save the answer
 │   │   │   │   │   │   └── resume_sending_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
@@ -744,6 +737,7 @@ whatsapp-marketing/
 │   │   │   │   ├── modules/imports/                            # Uploads, bad rows, faults halfway
 │   │   │   │   ├── modules/tags/                               # Create and list
 │   │   │   │   ├── modules/users/                              # Who may use it, create, list, change, activity
+│   │   │   │   ├── modules/campaigns/                          # Drafts, confirm, control, jobs
 │   │   │   │   ├── modules/templates/                          # Copy from Meta, list
 │   │   │   │   ├── modules/whatsapp_account/                   # Check, emergency stop, start again
 │   │   │   │   └── test_database.py                            # Migration and schema document match

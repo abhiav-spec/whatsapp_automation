@@ -1,1 +1,0 @@
-"""Preview campaign repository."""

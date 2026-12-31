@@ -1,4 +1,4 @@
-"""Producer: runs the jobs. Campaign sending joins it with the campaigns module.
+"""Producer: runs the jobs. Sending joins it with the messages module.
 
 Start it from apps/api:  python -m workers.dispatcher
 """
@@ -7,7 +7,12 @@ import asyncio
 import logging
 import signal
 import sys
+from datetime import timedelta
 
+from sqlalchemy.exc import SQLAlchemyError
+
+from modules.campaigns.jobs.complete_campaigns_job import complete_campaigns_job
+from modules.campaigns.jobs.start_scheduled_campaigns_job import start_scheduled_campaigns_job
 from modules.templates.jobs.sync_templates_job import sync_templates_job
 from modules.whatsapp_account.jobs.refresh_account_job import refresh_account_job
 from shared.config.settings import Settings, get_settings
@@ -18,14 +23,32 @@ from shared.whatsapp.client import create_whatsapp_client
 
 log = logging.getLogger("dispatcher")
 
-JOBS = (refresh_account_job, sync_templates_job)
+JOBS = (
+    refresh_account_job,
+    sync_templates_job,
+    start_scheduled_campaigns_job,
+    complete_campaigns_job,
+)
+
+
+AFTER_A_FAULT = timedelta(minutes=1)
 
 
 async def repeat(job, stop: asyncio.Event, *args) -> None:
     """Run the job, wait as long as it says, and run it again."""
     while not stop.is_set():
-        wait = await job(*args)
-        log.info("%s is done. Next run in %d minutes.", job.__name__, wait.total_seconds() // 60)
+        try:
+            wait = await job(*args)
+        except SQLAlchemyError as error:
+            log.error("%s failed: %s", job.__name__, type(error).__name__)
+            wait = AFTER_A_FAULT
+        # The jobs that run every minute would fill the log.
+        log.log(
+            logging.INFO if wait > AFTER_A_FAULT else logging.DEBUG,
+            "%s is done. Next run in %d minutes.",
+            job.__name__,
+            wait.total_seconds() // 60,
+        )
         try:
             await asyncio.wait_for(stop.wait(), wait.total_seconds())
         except TimeoutError:

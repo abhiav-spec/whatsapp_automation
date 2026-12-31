@@ -14,6 +14,9 @@ from shared.constants.roles import Role
 
 PASSWORD = "correct horse battery"
 NEW_PASSWORD = "another good password"
+# A template text, and what fills its variables
+BODY = "Hi {{1}}, get {{2}} off."
+VARIABLES = {"1": {"use": "customer_name", "text": "friend"}, "2": {"use": "text", "text": "20%"}}
 ORIGINS = {"admin": "http://localhost:5173", "staff": "http://localhost:5174"}
 
 

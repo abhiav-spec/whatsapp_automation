@@ -1,1 +1,0 @@
-"""Update campaign dto."""
