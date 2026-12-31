@@ -159,7 +159,7 @@ Work can start on Meta’s free test number while the company arranges access to
 - [ ] Business verification completed
 - [ ] Payment method added in Meta
 - [ ] Phone number chosen for WhatsApp messages
-- [ ] App ID, WhatsApp Business Account ID and Phone Number ID
+- [ ] App ID, Messaging account ID (the old WhatsApp Business Account ID) and Phone Number ID
 - [ ] Permanent access token and App Secret, shared through a password manager
 - [ ] Customer list with proof of consent
 - [ ] First marketing messages for template approval
