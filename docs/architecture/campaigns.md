@@ -2,9 +2,9 @@
 
 Dec 31, 2026 · Abhinav
 
-A campaign sends one approved template to chosen customers. This module prepares the messages and puts them in a queue. The messages module, which comes next, sends them.
+A campaign sends one approved template to chosen customers. This module prepares the messages and puts them in a queue. The [messages module](messages.md) sends them.
 
-**Status:** the backend is written in `apps/api/src/modules/campaigns`. Until the messages module is ready, confirmed messages wait in the queue and nothing reaches WhatsApp.
+**Status:** the backend is written in `apps/api/src/modules/campaigns`. The campaign pages come with the portals.
 
 ## The eleven APIs
 
@@ -109,6 +109,7 @@ With `REQUIRE_ADMIN_APPROVAL=true`, a campaign confirmed by staff waits for an a
 | 422 | `unknown_template`, `unknown_tag` | It does not exist |
 | 422 | `template_problem` | Meta does not allow this template now, or it is not supported |
 | 422 | `missing_variables`, `no_audience`, `no_customers` | The draft is not ready |
+| 422 | `template_changed` | The template was changed at Meta after confirming. Cancel the campaign and make a new one |
 | 422 | `no_consent`, `too_many_tests` | The test message was refused |
 
 ## Safety rules

@@ -13,3 +13,8 @@ async def get_daily_limit(db: AsyncSession, phone_number_id: str | None) -> int 
     if account is None:
         return NEW_ACCOUNT_LIMIT
     return None if account.is_unlimited else account.daily_limit
+
+
+async def is_sending_paused(db: AsyncSession, phone_number_id: str) -> bool:
+    account = await find_account(db, phone_number_id)
+    return account is not None and account.sending_paused

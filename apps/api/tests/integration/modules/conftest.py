@@ -1,4 +1,4 @@
-"""Made-up templates, customers and campaigns."""
+"""Made-up templates, customers and campaigns, for several modules."""
 
 import asyncio
 import json

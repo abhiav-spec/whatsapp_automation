@@ -18,7 +18,7 @@ A new push to a pull request cancels the older run, so you only wait for the lat
 
 | Check | File | What it does | Fails when |
 | --- | --- | --- | --- |
-| Backend | `ci.yml` | Installs `apps/api`, runs `ruff`, then runs every test with an empty PostgreSQL 18 | Packages do not install, or a code or test error is found |
+| Backend | `ci.yml` | Installs `apps/api`, runs `ruff`, then runs every test with an empty PostgreSQL 18 and RabbitMQ 4 | Packages do not install, or a code or test error is found |
 | Frontend | `ci.yml` | Runs `npm ci` and builds both portals | The build breaks, or `package-lock.json` is missing or out of date |
 | Config | `ci.yml` | Checks every `.env.example`, and that no `.env` file is in Git | A real value, a repeated setting, a badly written line or a committed `.env` file is found |
 | Secret scan | `ci.yml` | Runs gitleaks over the whole Git history | A password or token is found in any commit |
@@ -61,14 +61,17 @@ pip install -e ".[test]"
 python -m pytest
 ```
 
-Without a test database, only the tests that need no database run. For all of them, start an empty PostgreSQL with Docker:
+Without a test database, only the tests that need no database run. For all of them, start an empty PostgreSQL and RabbitMQ with Docker:
 
 ```bash
 docker run -d --name wa-test -p 5433:5432 -e POSTGRES_DB=whatsapp_test -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18
-TEST_DATABASE_URL=postgresql://postgres@localhost:5433/whatsapp_test python -m pytest
+docker run -d --name wa-test-queue -p 5673:5672 -e RABBITMQ_DEFAULT_VHOST=whatsapp_test rabbitmq:4
+export TEST_DATABASE_URL=postgresql://postgres@localhost:5433/whatsapp_test
+export TEST_RABBITMQ_URL=amqp://guest:guest@localhost:5673/whatsapp_test
+python -m pytest
 ```
 
-The tests delete everything in that database, so they refuse any database whose name does not end in `_test`. They never read `.env`. Never use the Neon database here.
+The tests delete everything in that database and queue, so they refuse any name that does not end in `_test`. They never read `.env`. Never use the Neon database here.
 
 ## When a check fails
 

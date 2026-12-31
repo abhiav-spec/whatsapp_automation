@@ -47,13 +47,40 @@ From the second login on, use `POST /auth/otp/verify` instead of steps 2 and 3.
 4. Log in with `POST /auth/login`, this time with `staff` in `x-portal`.
 5. Set a new password with `POST /auth/change-password`, using the `csrf_token` of the staff login. Until then, every other API refuses this user.
 
+## Send messages
+
+Sending needs RabbitMQ, which runs in [Docker Desktop](https://www.docker.com/products/docker-desktop/). In the main project folder:
+
+```bash
+docker compose up -d
+```
+
+Put this in `apps/api/.env`:
+
+```text
+RABBITMQ_URL=amqp://app:local-only@localhost:5672/
+```
+
+Then keep two more terminals open beside the API, both in `apps/api` with `.venv` active:
+
+```bash
+python -m workers.dispatcher   # chooses messages and runs the other background jobs
+python -m workers.sender       # sends them
+```
+
+Stop them with Ctrl + C. The first real message:
+
+1. `python -m core.cli check-whatsapp` must say "WhatsApp connected". If it says that sending is paused, an admin must call `POST /settings/whatsapp/resume`.
+2. Call `POST /templates/sync` as admin, and choose a template with `can_use: true` from `GET /templates`.
+3. Add your own number as a customer and record consent. It must also be a recipient on Meta's test page.
+4. Create a campaign and call `POST /campaigns/{id}/test` with your number.
+
 ## Other commands
 
 | Command | Use |
 | --- | --- |
 | `python -m alembic upgrade head` | Run it after every `git pull` that adds a database change |
 | `python -m core.cli check-whatsapp` | Checks the WhatsApp settings with Meta |
-| `python -m workers.dispatcher` | Runs the background jobs. Keep it running beside the API |
 | `python -m core.cli reset-password` | The only admin forgot the password |
 | `python -m core.cli reset-otp` | The only admin lost the phone and the recovery codes |
 

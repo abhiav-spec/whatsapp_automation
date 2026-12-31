@@ -123,7 +123,7 @@ All paths start with /api/v1 except the webhook and health check. Staff requests
 | GET, POST, PATCH /auto-replies | Admin | View and edit automatic replies |
 | GET /follow-ups, POST /follow-ups/{id}/close | Admin, staff for own | See customers who need a person, and close with a note |
 
-Smaller supporting APIs, such as tags, alerts, import results and the dashboard, are listed with all 55 APIs in [folder-structure.md](folder-structure.md).
+Smaller supporting APIs, such as tags, alerts, import results and the dashboard, are listed with all 56 APIs in [folder-structure.md](folder-structure.md).
 
 When an erased customer had opted out, the system keeps only a one-way keyed hash of the phone number, so a later import cannot message them again.
 
@@ -152,7 +152,7 @@ Saving first and publishing second is called the outbox pattern. It prevents a c
 - **Sending pace:** only the dispatcher controls speed and the daily limit, so adding consumers cannot break either one.
 - **Survives a restart:** queues are durable quorum queues, and tasks are stored on disk.
 - **Small tasks:** a task carries only a record ID, never a name, phone number or message text.
-- **Failed tasks:** after 5 failed deliveries, a task moves to tasks.failed and the admin is alerted.
+- **Failed tasks:** after 5 more failed deliveries, a task moves to tasks.failed and the admin is alerted.
 - **Queue lost:** tasks not finished within 10 minutes are published again from PostgreSQL. A message already marked sending or unknown is never sent again.
 - **Access:** RabbitMQ and its management page are not open to the internet.
 
@@ -178,18 +178,17 @@ The limit counts different people messaged in a rolling 24 hours, and [all numbe
 
 | Meta error | Meaning | Action |
 | --- | --- | --- |
-| 130429 | Sending too fast | Slow down, then retry up to 5 times with longer waits |
-| 131056 | Too many messages to the same person | Wait, then retry |
-| 131000, 131016 | Unknown error or service unavailable | Retry up to 3 times with longer waits |
-| 131026 | Cannot be delivered to this person | Mark failed, no retry |
-| 131049 | Held back by Meta’s marketing limit for that person | Mark failed, no automatic retry |
+| 4, 80007, 130429, 131056 | Sending too fast | Try up to 5 times with longer waits |
+| 2, 131000, 131016 | Unknown error or service unavailable | Try up to 3 times with longer waits |
+| 131026, 131049 and others about one customer | Cannot be delivered to this person now | Mark failed, no retry |
 | 131050 | Customer stopped marketing messages | Mark failed and record an opt-out |
-| 132001, 132015 | Template missing, not approved or paused | Pause the campaign and alert the admin |
+| 132000, 132001, 132007, 132015, 132016 | Template missing, changed, not approved or paused | Pause the campaign and alert the admin |
 | 131042 | Payment problem | Pause all campaigns and alert the admin |
 | 131048, 368, 131031 | Number or account restricted | Pause all campaigns and alert the admin |
 | 0, 190 | Access token expired or invalid | Pause all campaigns and alert the admin |
+| Any other code | Not known to us | Mark this one failed, pause the campaign and alert the admin |
 
-Meanings come from [Meta’s error code list](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes). Retries happen only after Meta clearly returns one of these errors.
+The complete list is in [messages.md](messages.md). Meanings come from [Meta’s error code list](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes). Retries happen only after Meta clearly returns one of these errors.
 
 ## Webhook
 

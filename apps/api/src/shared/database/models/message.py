@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import Enum, ForeignKey
+from sqlalchemy import Enum, FetchedValue, ForeignKey
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -37,6 +37,13 @@ class Message(Base):
     is_test: Mapped[bool] = mapped_column(default=False)
     variables: Mapped[dict[str, str]] = mapped_column(JSONB)
     status: Mapped[MessageStatus] = mapped_column(message_status_type, default=MessageStatus.QUEUED)
+    wamid: Mapped[str | None]  # Meta's message ID
+    attempts: Mapped[int] = mapped_column(server_default=FetchedValue())  # set by the database
+    next_attempt_at: Mapped[datetime] = mapped_column(server_default=FetchedValue())
+    published_at: Mapped[datetime | None]  # when the dispatcher gave it to RabbitMQ
     skip_reason: Mapped[str | None]
+    error_code: Mapped[int | None]
     send_started_at: Mapped[datetime | None]  # set by the database
+    accepted_at: Mapped[datetime | None]
+    failed_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]

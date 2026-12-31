@@ -3,6 +3,8 @@
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from shared.database.models import all_models  # noqa: F401 - every program needs all tables
+
 CONNECT_ARGS = {
     "connect_timeout": 30,  # a sleeping Neon database needs time to wake
     "prepare_threshold": None,  # works with Neon's pooled address too
