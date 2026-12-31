@@ -51,6 +51,9 @@ From the second login on, use `POST /auth/otp/verify` instead of steps 2 and 3.
 
 | Command | Use |
 | --- | --- |
+| `python -m alembic upgrade head` | Run it after every `git pull` that adds a database change |
+| `python -m core.cli check-whatsapp` | Checks the WhatsApp settings with Meta |
+| `python -m workers.dispatcher` | Runs the background jobs. Keep it running beside the API |
 | `python -m core.cli reset-password` | The only admin forgot the password |
 | `python -m core.cli reset-otp` | The only admin lost the phone and the recovery codes |
 

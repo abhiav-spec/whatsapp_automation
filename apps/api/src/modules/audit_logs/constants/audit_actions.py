@@ -25,3 +25,5 @@ class AuditAction(StrEnum):
     CONSENT_GRANTED = "consent.granted"
     CONSENT_OPTED_OUT = "consent.opted_out"
     CONSENT_RESTORED = "consent.restored"
+    SENDING_PAUSED = "whatsapp.sending_paused"
+    SENDING_RESUMED = "whatsapp.sending_resumed"

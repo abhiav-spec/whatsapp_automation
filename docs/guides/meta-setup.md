@@ -28,7 +28,8 @@ The split does not change either ID, and we use one number with one Messaging ac
 
 1. Create a business portfolio, then an app with the use case **Connect with customers through WhatsApp**.
 2. Open the use case and press **Continue**. Meta gives a test number that can send to at most 5 phone numbers.
-3. Open **Step 1. Try it out**. Put the two IDs and a temporary token in `apps/api/.env`.
+3. Open **Step 1. Try it out**. Put the two IDs, a temporary token and the API version (`GRAPH_API_VERSION=v25.0`) in `apps/api/.env`.
+4. Run `python -m core.cli check-whatsapp` in `apps/api`. It must say "WhatsApp connected".
 
 Use only your own team's phones as recipients. Never commit `.env` or show the token in a screenshot.
 

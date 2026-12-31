@@ -19,6 +19,7 @@ import pytest
 import uvicorn
 from cryptography.fernet import Fernet
 from factories import Browser, Database, save_user
+from fake_meta.server import PHONE_NUMBER_ID, TOKEN, FakeMeta
 from fastapi import Depends, FastAPI
 from sqlalchemy.engine import make_url
 
@@ -71,8 +72,33 @@ def database_url() -> str:
 
 
 @pytest.fixture(scope="session")
-def app(database_url: str) -> FastAPI:
-    app = create_app(make_settings(database_url=database_url))
+def fake_meta() -> Iterator[FakeMeta]:
+    server = FakeMeta()
+    yield server
+    server.close()
+
+
+@pytest.fixture
+def meta(fake_meta: FakeMeta) -> FakeMeta:
+    """The pretend WhatsApp server, giving good answers again."""
+    fake_meta.reset()
+    return fake_meta
+
+
+@pytest.fixture(scope="session")
+def whatsapp_settings(fake_meta: FakeMeta) -> dict[str, str]:
+    return {
+        "whatsapp_access_token": TOKEN,
+        "whatsapp_phone_number_id": PHONE_NUMBER_ID,
+        "whatsapp_messaging_account_id": "200000000000002",
+        "graph_api_version": "v25.0",
+        "graph_api_address": fake_meta.address,
+    }
+
+
+@pytest.fixture(scope="session")
+def app(database_url: str, whatsapp_settings: dict[str, str]) -> FastAPI:
+    app = create_app(make_settings(database_url=database_url, **whatsapp_settings))
     # No real API is for one role only yet, so these two stand in for them.
     for role in Role:
         rule = Depends(require_role(role))
@@ -104,7 +130,10 @@ def address(app: FastAPI) -> Iterator[str]:
 @pytest.fixture
 def db(database_url: str, app: FastAPI) -> Iterator[Database]:
     database = Database(database_url)
-    database.rows("truncate users, alerts, audit_logs, contacts, tags, suppressed_phones, templates cascade")
+    database.rows(
+        "truncate users, alerts, audit_logs, contacts, tags, suppressed_phones, templates,"
+        " whatsapp_account cascade"
+    )
     app.state.rate_limiter = RateLimiter()
     yield database
     database.close()

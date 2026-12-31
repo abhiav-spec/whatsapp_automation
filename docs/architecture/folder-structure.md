@@ -1,6 +1,6 @@
 # WhatsApp marketing automation: folder structure
 
-The backend has 17 separate modules and 55 APIs. Every API follows the same layers, so each piece of work has its own file.
+The backend has 17 separate modules and 56 APIs. Every API follows the same layers, so each piece of work has its own file.
 
 ## 1. Main choices
 
@@ -161,6 +161,7 @@ All paths start with `/api/v1`, except the webhook and health check. The API nam
 | alerts | `GET /alerts` | `list_alerts` | Admin | Open problems |
 | alerts | `POST /alerts/{id}/resolve` | `resolve_alert` | Admin | Mark as solved |
 | whatsapp_account | `GET /settings/whatsapp` | `get_account_status` | Admin | Never shows the token |
+| whatsapp_account | `POST /settings/whatsapp/resume` | `resume_sending` | Admin | Start again after an emergency stop |
 | health | `GET /health` | `check_health` | Monitoring | API, database and queue |
 
 ## 5. Complete folder structure
@@ -648,11 +649,14 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── list_alerts_controller.py           # GET /alerts
 │   │   │   │   │   │   └── resolve_alert_controller.py         # POST /alerts/{id}/resolve
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── clear_alerts_service.py             # Used by other modules
 │   │   │   │   │   │   ├── list_alerts_service.py
-│   │   │   │   │   │   ├── resolve_alert_service.py
-│   │   │   │   │   │   └── raise_alert_service.py              # Used by workers
+│   │   │   │   │   │   ├── raise_alert_service.py              # Used by workers
+│   │   │   │   │   │   └── resolve_alert_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── clear_alerts_repository.py
 │   │   │   │   │   │   ├── list_alerts_repository.py
+│   │   │   │   │   │   ├── raise_alert_repository.py
 │   │   │   │   │   │   └── resolve_alert_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   └── list_alerts_validation.py
@@ -679,16 +683,21 @@ whatsapp-marketing/
 │   │   │   │   ├── whatsapp_account/                           # Connection, quality and daily limit
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
-│   │   │   │   │   │   └── get_account_status_controller.py    # GET /settings/whatsapp
+│   │   │   │   │   │   ├── get_account_status_controller.py    # GET /settings/whatsapp
+│   │   │   │   │   │   └── resume_sending_controller.py        # POST /settings/whatsapp/resume
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── emergency_pause_service.py          # Stop all sending after a serious error
 │   │   │   │   │   │   ├── get_account_status_service.py
-│   │   │   │   │   │   └── emergency_pause_service.py          # Stop all sending after a serious error
+│   │   │   │   │   │   ├── refresh_account_service.py          # Ask Meta and save the answer
+│   │   │   │   │   │   └── resume_sending_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
-│   │   │   │   │   │   └── get_account_status_repository.py
+│   │   │   │   │   │   ├── get_account_status_repository.py
+│   │   │   │   │   │   └── lock_account_repository.py          # One change at a time
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
 │   │   │   │   │   │   └── get_account_status_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── account_constants.py                # Times and alert texts
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   │   └── refresh_account_job.py              # Read the limit from Meta every hour
@@ -715,7 +724,9 @@ whatsapp-marketing/
 │   │   │   ├── env.py
 │   │   │   └── versions/                                       # One file per change
 │   │   │       ├── 0001_initial_schema.sql
-│   │   │       └── 0001_initial_schema.py                      # The 24 tables and their rules
+│   │   │       ├── 0001_initial_schema.py                      # The 24 tables and their rules
+│   │   │       ├── 0002_whatsapp_account_status.sql
+│   │   │       └── 0002_whatsapp_account_status.py             # Last check and pause time
 │   │   ├── tests/
 │   │   │   ├── conftest.py                                     # Starts the API and the test database
 │   │   │   ├── factories.py                                    # Made-up users and a test browser
@@ -731,6 +742,7 @@ whatsapp-marketing/
 │   │   │   │   ├── modules/imports/                            # Uploads, bad rows, faults halfway
 │   │   │   │   ├── modules/tags/                               # Create and list
 │   │   │   │   ├── modules/users/                              # Who may use it, create, list, change, activity
+│   │   │   │   ├── modules/whatsapp_account/                   # Check, emergency stop, start again
 │   │   │   │   └── test_database.py                            # Migration and schema document match
 │   │   │   └── fake_meta/                                      # Pretend WhatsApp server
 │   │   │       └── server.py

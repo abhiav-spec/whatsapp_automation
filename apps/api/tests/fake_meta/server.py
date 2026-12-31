@@ -1,1 +1,76 @@
-"""Server."""
+"""A pretend WhatsApp server. Tests decide what it answers. It never contacts Meta."""
+
+import json
+import threading
+import time
+from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+TOKEN = "made-up-token-for-tests"  # noqa: S105
+PHONE_NUMBER_ID = "100000000000001"
+GOOD = {
+    "id": PHONE_NUMBER_ID,
+    "display_phone_number": "+1 555-000-0001",
+    "quality_rating": "GREEN",
+    "status": "CONNECTED",
+    "whatsapp_business_manager_messaging_limit": "TIER_250",
+}
+
+
+class FakeMeta:
+    def __init__(self) -> None:
+        self.reset()
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                url = urlsplit(self.path)
+                fake.requests.append(
+                    {
+                        "path": url.path,
+                        "fields": set(parse_qs(url.query).get("fields", [""])[0].split(",")),
+                        "authorization": self.headers.get("Authorization"),
+                    }
+                )
+                status, body = fake.status, fake.body
+                if fake.while_answering:
+                    fake.while_answering()
+                time.sleep(fake.delay)
+                try:
+                    self.send_response(status)
+                    self.send_header("Content-Length", str(len(body)))
+                    if status == 302:
+                        self.send_header("Location", fake.address + "/other")
+                    self.end_headers()
+                    self.wfile.write(body)
+                except OSError:
+                    pass  # the client did not wait
+
+            def log_message(self, *_) -> None:
+                pass
+
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.address = f"http://127.0.0.1:{self._server.server_port}"
+        threading.Thread(target=self._server.serve_forever, daemon=True).start()
+
+    def reset(self) -> None:
+        self.requests: list[dict] = []
+        self.delay = 0.0
+        self.while_answering: Callable[[], None] | None = None
+        self.answer()
+
+    def answer(self, **changes) -> None:
+        """A good answer, with some values changed. None leaves a value out."""
+        self.answer_raw(json.dumps({k: v for k, v in {**GOOD, **changes}.items() if v is not None}))
+
+    def fail(self, code: int | None, status: int = 400) -> None:
+        text = f"Secret text from Meta about {TOKEN}"
+        self.answer_raw(json.dumps({"error": {"message": text, "code": code}}), status)
+
+    def answer_raw(self, body: str, status: int = 200) -> None:
+        self.status, self.body = status, body.encode()
+
+    def close(self) -> None:
+        self._server.shutdown()
+        self._server.server_close()

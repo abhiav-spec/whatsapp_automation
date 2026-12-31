@@ -34,3 +34,7 @@ class FileTooLarge(AppError):
 
 class TooManyRequests(AppError):
     status, code, message = 429, "too_many_requests", "Too many tries. Please wait and try again."
+
+
+class NotAvailable(AppError):
+    status, code, message = 503, "not_available", "This does not work right now. Please try again later."

@@ -117,6 +117,7 @@ All paths start with /api/v1 except the webhook and health check. Staff requests
 | POST /campaigns/{id}/pause, /resume, /cancel | Admin, staff for own | Control a campaign |
 | GET /campaigns/{id}/report | Admin, staff for own | Results, with CSV export |
 | GET /settings/whatsapp | Admin | Connection status, quality and daily limit, never the token |
+| POST /settings/whatsapp/resume | Admin | Start sending again after an emergency stop |
 | GET, POST /webhooks/whatsapp | Meta only | Setup check, statuses and replies |
 | GET /health | Monitoring | Service check |
 | GET, POST, PATCH /auto-replies | Admin | View and edit automatic replies |
@@ -185,8 +186,8 @@ The limit counts different people messaged in a rolling 24 hours, and [all numbe
 | 131050 | Customer stopped marketing messages | Mark failed and record an opt-out |
 | 132001, 132015 | Template missing, not approved or paused | Pause the campaign and alert the admin |
 | 131042 | Payment problem | Pause all campaigns and alert the admin |
-| 131048, 368 | Number or account restricted | Pause all campaigns and alert the admin |
-| 190 | Access token expired or invalid | Pause all campaigns and alert the admin |
+| 131048, 368, 131031 | Number or account restricted | Pause all campaigns and alert the admin |
+| 0, 190 | Access token expired or invalid | Pause all campaigns and alert the admin |
 
 Meanings come from [Meta’s error code list](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes). Retries happen only after Meta clearly returns one of these errors.
 

@@ -1,6 +1,7 @@
 """Commands run from a terminal, in apps/api.
 
 python -m core.cli check-db          check the database connection
+python -m core.cli check-whatsapp    check the WhatsApp settings with Meta
 python -m core.cli create-secrets    fill in the blank secrets in .env
 python -m core.cli create-admin      create the first admin
 python -m core.cli reset-password    give an account a temporary password
@@ -22,11 +23,15 @@ from sqlalchemy.exc import ProgrammingError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.admin_commands import create_first_admin, reset_otp, reset_password
-from shared.config.settings import ENV_FILE, get_database_settings
+from modules.whatsapp_account.dto.get_account_status_dto import AccountStatusDto
+from modules.whatsapp_account.services.get_account_status_service import get_account_status
+from modules.whatsapp_account.services.refresh_account_service import refresh_account
+from shared.config.settings import ENV_FILE, get_database_settings, get_settings
 from shared.database.engine import create_engine
 from shared.database.health import DatabaseHealth, check_database
 from shared.errors.app_errors import AppError
 from shared.utils.text_types import Email
+from shared.whatsapp.client import create_whatsapp_client
 
 # Part of the server's message -> what to do. The first match is used.
 HINTS = (
@@ -86,6 +91,40 @@ def check_db() -> None:
     print(f"  Time:       {health.milliseconds} ms")
 
 
+CHECK_HINTS = {
+    "no_answer": "Meta did not answer. Check your internet connection and try again.",
+    "token_expired": "The access token no longer works. Create a new one on Meta's page and put it in .env.",
+    "refused": "Meta refused. Check the phone number ID, and that the token may use this account.",
+}
+
+
+def check_whatsapp() -> None:
+    """Ask Meta now, and save the answer as the hourly check does."""
+    settings = get_settings()
+    whatsapp = create_whatsapp_client(settings)
+    if whatsapp is None:
+        raise AppError(f"Fill in these settings first: {', '.join(settings.missing_whatsapp_settings)}")
+
+    async def ask(engine) -> AccountStatusDto:
+        try:
+            async with AsyncSession(engine, expire_on_commit=False) as db:
+                await refresh_account(db, whatsapp)
+                return await get_account_status(db, settings)
+        finally:
+            await whatsapp.close()
+
+    status = asyncio.run(_with_engine(ask))
+    if status.check_error:
+        raise AppError(CHECK_HINTS.get(status.check_error, f"Meta reports a problem: {status.check_error}"))
+    print("WhatsApp connected")
+    print(f"  Number:      {status.display_phone}")
+    print(f"  Status:      {status.number_status or 'not known'}")
+    print(f"  Quality:     {status.quality_rating or 'not known'}")
+    print(f"  Daily limit: {'unlimited' if status.is_unlimited else status.daily_limit}")
+    if status.sending_paused:
+        print(f"  Sending is paused: {status.pause_reason}. An admin must start it again.")
+
+
 def create_secrets(env_file: Path = ENV_FILE) -> None:
     """Fill in blank secrets only. A secret that has a value is never replaced."""
     if not env_file.exists():
@@ -130,6 +169,7 @@ def reset_otp_command() -> None:
 
 COMMANDS = {
     "check-db": check_db,
+    "check-whatsapp": check_whatsapp,
     "create-secrets": create_secrets,
     "create-admin": create_admin,
     "reset-password": reset_password_command,
@@ -150,8 +190,8 @@ def _explain(error: Exception) -> str:
         return "That is not a valid email."
     # The original message can contain the address, so only a hint is shown.
     message = str(getattr(error, "orig", None) or error).lower()
-    if isinstance(error, ProgrammingError) and "relation" in message:
-        return "The tables are not there yet. Run: python -m alembic upgrade head"
+    if isinstance(error, ProgrammingError) and ("relation" in message or "column" in message):
+        return "The tables are missing or old. Run: python -m alembic upgrade head"
     hint = next((text for part, text in HINTS if part in message), "Check DATABASE_URL.")
     return f"Could not use the database. {hint}"
 
