@@ -38,3 +38,6 @@ class AuditAction(StrEnum):
     CAMPAIGN_CANCELLED = "campaign.cancelled"
     AUTO_REPLY_CREATED = "auto_reply.created"
     AUTO_REPLY_UPDATED = "auto_reply.updated"
+    FOLLOW_UP_CLOSED = "follow_up.closed"
+    REPORT_EXPORTED = "campaign.report_exported"
+    ALERT_RESOLVED = "alert.resolved"
