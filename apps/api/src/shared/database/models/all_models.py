@@ -3,9 +3,11 @@
 from shared.database.models import (  # noqa: F401
     alert,
     audit_log,
+    auto_reply,
     campaign,
     consent,
     contact,
+    follow_up,
     import_file,
     inbound_message,
     message,

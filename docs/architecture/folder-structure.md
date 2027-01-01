@@ -176,6 +176,7 @@ whatsapp-marketing/
 │   │   │   │   ├── server.py                                   # Middleware, routes and error handling
 │   │   │   │   ├── router.py                                   # Joins every module's router
 │   │   │   │   ├── admin_commands.py                           # First admin, password and OTP reset
+│   │   │   │   ├── example_replies.py                          # Example automatic replies, for testing
 │   │   │   │   └── cli.py                                      # Terminal commands
 │   │   │   ├── shared/                                         # Code used by many modules
 │   │   │   │   ├── config/
@@ -232,6 +233,8 @@ whatsapp-marketing/
 │   │   │   │   │   ├── cookies.py                              # Cookie names
 │   │   │   │   │   └── roles.py                                # admin, staff
 │   │   │   │   └── utils/
+│   │   │   │       ├── simple_text_util.py                     # Compare what people write
+│   │   │   │       ├── stop_word_util.py                       # STOP in English and Hindi
 │   │   │   │       ├── text_types.py                           # Name, email and search text, checked
 │   │   │   │       ├── token_util.py                           # Random tokens and their hashes
 │   │   │   │       ├── access_token_util.py                    # Create and read access tokens
@@ -301,6 +304,7 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── change_account_service.py           # Checks shared by every change
 │   │   │   │   │   │   ├── create_user_service.py
 │   │   │   │   │   │   ├── get_user_activity_service.py
+│   │   │   │   │   │   ├── is_active_user_service.py           # Used by other modules
 │   │   │   │   │   │   ├── list_users_service.py
 │   │   │   │   │   │   ├── reset_otp_service.py
 │   │   │   │   │   │   ├── reset_password_service.py
@@ -559,7 +563,7 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── stop_person_service.py              # A STOP, also from unknown people
 │   │   │   │   │   │   └── verify_webhook_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
-│   │   │   │   │   │   ├── inbound_message_repository.py       # Save a reply
+│   │   │   │   │   │   ├── inbound_message_repository.py       # Save what a customer wrote
 │   │   │   │   │   │   └── receive_webhook_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   └── verify_webhook_validation.py
@@ -578,8 +582,7 @@ whatsapp-marketing/
 │   │   │   │   │   │   └── report_silence_job.py               # Alert when Meta says nothing
 │   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   │       ├── clean_json_util.py                  # What PostgreSQL refuses
-│   │   │   │   │       ├── event_key_util.py                   # Spot repeated events
-│   │   │   │   │       └── stop_word_util.py                   # STOP in English and Hindi
+│   │   │   │   │       └── event_key_util.py                   # Spot repeated events
 │   │   │   │   ├── auto_replies/                               # Keyword replies, edited by admins
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
@@ -587,47 +590,50 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── list_rules_controller.py            # GET /auto-replies
 │   │   │   │   │   │   └── update_rule_controller.py           # PATCH /auto-replies/{id}
 │   │   │   │   │   ├── services/                               # Business rules
+│   │   │   │   │   │   ├── check_rule_service.py               # Rules for every reply, new or changed
 │   │   │   │   │   │   ├── create_rule_service.py
 │   │   │   │   │   │   ├── list_rules_service.py
-│   │   │   │   │   │   ├── update_rule_service.py
+│   │   │   │   │   │   ├── match_keyword_service.py            # What does the customer want?
 │   │   │   │   │   │   ├── reply_to_customer_service.py        # STOP, follow-up, person, keyword, menu
-│   │   │   │   │   │   └── match_keyword_service.py            # Find the matching reply
+│   │   │   │   │   │   ├── save_reply_result_service.py        # Save the answer and later news from Meta
+│   │   │   │   │   │   ├── send_reply_service.py               # Send, and try again when that is safe
+│   │   │   │   │   │   └── update_rule_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
-│   │   │   │   │   │   ├── create_rule_repository.py
-│   │   │   │   │   │   ├── list_rules_repository.py
-│   │   │   │   │   │   └── update_rule_repository.py
+│   │   │   │   │   │   ├── replies_repository.py               # Replies saved with the customer's message
+│   │   │   │   │   │   └── rules_repository.py                 # Rules and their keywords
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   ├── create_rule_validation.py
+│   │   │   │   │   │   ├── rule_input.py                       # Shared by create and update
 │   │   │   │   │   │   └── update_rule_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │   │   ├── create_rule_dto.py
-│   │   │   │   │   │   ├── list_rules_dto.py
-│   │   │   │   │   │   └── update_rule_dto.py
+│   │   │   │   │   │   └── rule_dto.py                         # One automatic reply
 │   │   │   │   │   ├── constants/                              # Fixed values
-│   │   │   │   │   │   └── rule_actions.py                     # opt_out, reply, handover, menu
+│   │   │   │   │   │   └── auto_reply_constants.py             # Limits, times and lists of words
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   │   └── mark_stuck_replies_job.py           # Unclear results become unknown
 │   │   │   │   │   └── utils/                                  # Small helpers
-│   │   │   │   │       └── reply_limit_util.py                 # At most 5 replies an hour
 │   │   │   │   ├── follow_ups/                                 # Customers who need a person
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
-│   │   │   │   │   │   ├── list_follow_ups_controller.py       # GET /follow-ups
-│   │   │   │   │   │   └── close_follow_up_controller.py       # POST /follow-ups/{id}/close
+│   │   │   │   │   │   ├── close_follow_up_controller.py       # POST /follow-ups/{id}/close
+│   │   │   │   │   │   └── list_follow_ups_controller.py       # GET /follow-ups
 │   │   │   │   │   ├── services/                               # Business rules
-│   │   │   │   │   │   ├── list_follow_ups_service.py
 │   │   │   │   │   │   ├── close_follow_up_service.py
+│   │   │   │   │   │   ├── list_follow_ups_service.py
 │   │   │   │   │   │   └── open_follow_up_service.py           # Used by automatic replies
 │   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── close_follow_up_repository.py
 │   │   │   │   │   │   ├── list_follow_ups_repository.py
-│   │   │   │   │   │   └── close_follow_up_repository.py
+│   │   │   │   │   │   └── open_follow_up_repository.py        # One open follow-up for each customer
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
-│   │   │   │   │   │   ├── list_follow_ups_validation.py
-│   │   │   │   │   │   └── close_follow_up_validation.py
+│   │   │   │   │   │   ├── close_follow_up_validation.py
+│   │   │   │   │   │   └── list_follow_ups_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │   │   ├── list_follow_ups_dto.py
-│   │   │   │   │   │   └── close_follow_up_dto.py
+│   │   │   │   │   │   ├── close_follow_up_dto.py
+│   │   │   │   │   │   └── list_follow_ups_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── follow_up_reasons.py                # Why a customer needs a person
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   └── utils/                                  # Small helpers
@@ -731,7 +737,7 @@ whatsapp-marketing/
 │   │   │   └── workers/                                        # One process each; they only call modules
 │   │   │       ├── dispatcher.py                               # Producer: runs the jobs
 │   │   │       ├── sender.py                                   # Consumer: campaign messages
-│   │   │       └── event_processor.py                          # Consumer: statuses and replies
+│   │   │       └── event_processor.py                          # Consumer: statuses, replies and our answers
 │   │   ├── migrations/                                         # Database changes (Alembic)
 │   │   │   ├── env.py
 │   │   │   └── versions/                                       # One file per change
@@ -757,6 +763,7 @@ whatsapp-marketing/
 │   │   │   │   ├── modules/campaigns/                          # Drafts, confirm, control, jobs
 │   │   │   │   ├── modules/messages/                           # Sending, retries, limits and the queue
 │   │   │   │   ├── modules/webhooks/                           # Signed news, statuses, replies and STOP
+│   │   │   │   ├── modules/auto_replies/                       # Keywords, menu, limits, faults while sending
 │   │   │   │   ├── modules/templates/                          # Copy from Meta, list
 │   │   │   │   ├── modules/whatsapp_account/                   # Check, emergency stop, start again
 │   │   │   │   └── test_database.py                            # Migration and schema document match

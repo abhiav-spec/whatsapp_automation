@@ -4,7 +4,7 @@ Jan 1, 2027 · Abhinav
 
 Through webhooks, Meta tells us what happened to our messages and what customers write back. The API only checks and saves the news. A background program does the work, so Meta never waits.
 
-**Status:** the backend is written in `apps/api/src/modules/webhooks`. Automatic answers come with the auto_replies module, but a STOP already counts.
+**Status:** the backend is written in `apps/api/src/modules/webhooks`. Automatic answers are explained in [auto-replies.md](auto-replies.md).
 
 ## The two APIs
 
@@ -60,7 +60,7 @@ Each reply is saved with its text, its time and the campaign message it answers.
 | Neither number nor user ID is known | The admin gets an alert |
 | The customer resumes inside WhatsApp | Nothing. Only an admin can undo a STOP |
 
-STOP words: `stop`, `stop all`, `stop promotions`, `stop messages`, `unsubscribe`, `unsubscribe from promos`, `unsubscribe from all`, `opt out`, `बंद करो`, `बंद करें`, `बंद कर दो`, `रोको`, `स्टॉप`, `band karo` and `band kar do`. Capitals, punctuation and emoji do not matter. “Please don’t stop” is not a STOP.
+STOP words are for example `stop`, `please stop`, `stop offers`, `unsubscribe`, `opt out`, `don’t message me`, `बंद करो`, `रोको` and `band karo`. The full list is in `shared/utils/stop_word_util.py`, and an admin can add more to the reply with the action `opt_out`. Capitals, punctuation and emoji do not matter. “Please don’t stop” is not a STOP, but a person looks at it.
 
 ## If something breaks
 
@@ -88,6 +88,7 @@ STOP words: `stop`, `stop all`, `stop promotions`, `stop messages`, `unsubscribe
 
 - Raw events are deleted after 30 days, and at once when the customer is erased.
 - Erasing a customer also empties the saved replies.
+- Messages of people who are not customers are deleted after 30 days.
 - Logs hold no text and no phone number.
 
 ## How to try it
@@ -106,5 +107,5 @@ Meta cannot reach `localhost`, so it needs a tunnel. The steps are in [meta-setu
 | `shared/whatsapp/payload_reader.py` | Reads what Meta sends |
 | `modules/webhooks/services/receive_webhook_service.py` | Checks and saves |
 | `modules/webhooks/events` | One handler for each kind of news |
-| `modules/webhooks/utils/stop_word_util.py` | The STOP words |
+| `shared/utils/stop_word_util.py` | The STOP words |
 | `modules/messages/services/update_status_service.py` | Moves a message forward |

@@ -11,6 +11,7 @@ from datetime import timedelta
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from modules.auto_replies.jobs.mark_stuck_replies_job import mark_stuck_replies_job
 from modules.campaigns.jobs.complete_campaigns_job import complete_campaigns_job
 from modules.campaigns.jobs.start_scheduled_campaigns_job import start_scheduled_campaigns_job
 from modules.messages.jobs.mark_stuck_messages_job import mark_stuck_messages_job
@@ -37,6 +38,7 @@ JOBS = (
     start_scheduled_campaigns_job,
     complete_campaigns_job,
     mark_stuck_messages_job,
+    mark_stuck_replies_job,
     report_unknown_messages_job,
     report_silence_job,
     delete_old_events_job,

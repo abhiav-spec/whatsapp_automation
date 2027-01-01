@@ -1,4 +1,4 @@
-"""Consumer: statuses and replies. More than one copy may run.
+"""Consumer: statuses, replies and our automatic answers. More than one copy may run.
 
 Start it from apps/api:  python -m workers.event_processor
 """
@@ -17,6 +17,7 @@ from shared.logger.logger import set_up_logging
 from shared.queue.connection import TaskQueue
 from shared.queue.consumer import consume
 from shared.queue.topology import EVENTS
+from shared.whatsapp.client import create_whatsapp_client
 
 log = logging.getLogger("events")
 
@@ -26,14 +27,16 @@ async def run(settings: Settings, stop: asyncio.Event) -> int:
     if missing:
         log.error("Fill in these settings first: %s", ", ".join(missing))
         return 1
+    whatsapp = create_whatsapp_client(settings)
     engine = create_engine(settings.sqlalchemy_url)
     tasks = TaskQueue(settings.rabbitmq_url.get_secret_value())
     try:
-        handler = webhook_task_handler(create_session_factory(engine), settings)
+        handler = webhook_task_handler(create_session_factory(engine), whatsapp, settings)
         log.info("Waiting for news from Meta.")
         await consume(tasks, EVENTS, handler, stop, EVENTS_AT_ONCE)
     finally:
         await tasks.close()
+        await whatsapp.close()
         await engine.dispose()
     return 0
 

@@ -36,3 +36,5 @@ class AuditAction(StrEnum):
     CAMPAIGN_PAUSED = "campaign.paused"
     CAMPAIGN_RESUMED = "campaign.resumed"
     CAMPAIGN_CANCELLED = "campaign.cancelled"
+    AUTO_REPLY_CREATED = "auto_reply.created"
+    AUTO_REPLY_UPDATED = "auto_reply.updated"

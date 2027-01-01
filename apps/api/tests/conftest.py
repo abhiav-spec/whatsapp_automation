@@ -30,6 +30,12 @@ from shared.middleware.rate_limit import RateLimiter
 from shared.middleware.require_role import require_role
 
 API_FOLDER = Path(__file__).resolve().parents[1]
+STOP_REPLY = (
+    (API_FOLDER / "migrations/versions/0001_initial_schema.sql")
+    .read_text()
+    .partition("-- STOP must work from day one.")[2]
+    .partition("\n")[2]
+)
 
 
 def make_settings(**changes) -> Settings:
@@ -136,6 +142,8 @@ def db(database_url: str, app: FastAPI) -> Iterator[Database]:
         "truncate users, alerts, audit_logs, contacts, tags, suppressed_phones, templates,"
         " whatsapp_account cascade"
     )
+    # "truncate users" empties this table too, so the reply that the migration adds is put back.
+    database.rows(STOP_REPLY)
     app.state.rate_limiter = RateLimiter()
     yield database
     database.close()

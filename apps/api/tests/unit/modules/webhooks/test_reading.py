@@ -9,7 +9,7 @@ import pytest
 
 from modules.webhooks.utils.clean_json_util import clean_json
 from modules.webhooks.utils.event_key_util import event_key
-from modules.webhooks.utils.stop_word_util import is_stop
+from shared.utils.stop_word_util import is_stop
 from shared.whatsapp.payload_reader import (
     Person,
     items_of,
