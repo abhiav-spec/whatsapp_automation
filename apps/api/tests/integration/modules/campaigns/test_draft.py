@@ -3,15 +3,7 @@
 from uuid import uuid4
 
 import pytest
-from factories import VARIABLES, Role, error_code, save_user
-
-
-@pytest.fixture
-def other_staff(db, open_browser):
-    browser = open_browser("staff")
-    browser.user = save_user(db, Role.STAFF, email="other@example.com")
-    browser.login("other@example.com")
-    return browser
+from factories import VARIABLES, error_code
 
 
 def test_a_new_campaign_is_a_draft(staff, add_template, db):
@@ -186,7 +178,8 @@ def test_nobody_gets_in_without_a_login(open_browser, admin, staff, app):
     path = f"/campaigns/{uuid4()}"
     actions = ["test", "confirm", "approve", "pause", "resume", "cancel"]
     apis = [("POST", "/campaigns"), ("GET", "/campaigns"), ("GET", path), ("PATCH", path)]
-    apis += [("GET", path + "/preview"), *(("POST", f"{path}/{action}") for action in actions)]
+    apis += [("GET", path + part) for part in ("/preview", "/report", "/report/export")]
+    apis += [*(("POST", f"{path}/{action}") for action in actions)]
     stranger = open_browser("staff")
     assert {stranger.http.request(*api).status_code for api in apis} == {401}
     staff.csrf = ""

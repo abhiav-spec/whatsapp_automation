@@ -630,9 +630,9 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── close_follow_up_validation.py
 │   │   │   │   │   │   └── list_follow_ups_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │   │   ├── close_follow_up_dto.py
 │   │   │   │   │   │   └── list_follow_ups_dto.py
 │   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   ├── follow_up_constants.py              # Limits
 │   │   │   │   │   │   └── follow_up_reasons.py                # Why a customer needs a person
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
@@ -640,26 +640,29 @@ whatsapp-marketing/
 │   │   │   │   ├── reports/                                    # Dashboard and results
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
-│   │   │   │   │   │   ├── get_dashboard_controller.py         # GET /dashboard
+│   │   │   │   │   │   ├── export_campaign_report_controller.py
 │   │   │   │   │   │   ├── get_campaign_report_controller.py   # GET /campaigns/{id}/report
-│   │   │   │   │   │   └── export_campaign_report_controller.py# GET /campaigns/{id}/report/export
+│   │   │   │   │   │   └── get_dashboard_controller.py         # GET /dashboard
 │   │   │   │   │   ├── services/                               # Business rules
-│   │   │   │   │   │   ├── get_dashboard_service.py
+│   │   │   │   │   │   ├── export_campaign_report_service.py   # CSV file
 │   │   │   │   │   │   ├── get_campaign_report_service.py
-│   │   │   │   │   │   └── export_campaign_report_service.py
+│   │   │   │   │   │   └── get_dashboard_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
-│   │   │   │   │   │   ├── get_dashboard_repository.py
 │   │   │   │   │   │   ├── get_campaign_report_repository.py
-│   │   │   │   │   │   └── export_campaign_report_repository.py
+│   │   │   │   │   │   └── get_dashboard_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   └── get_dashboard_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
+│   │   │   │   │   │   ├── get_campaign_report_dto.py
 │   │   │   │   │   │   ├── get_dashboard_dto.py
-│   │   │   │   │   │   └── get_campaign_report_dto.py
+│   │   │   │   │   │   └── totals_dto.py                       # Messages, counted for people
 │   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── report_constants.py                 # Times, and Meta's errors in simple words
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   └── utils/                                  # Small helpers
+│   │   │   │   │       ├── error_text_util.py                  # Why a message failed, for people
+│   │   │   │   │       └── totals_util.py                      # Add up the statuses
 │   │   │   │   ├── alerts/                                     # Problems for admins
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
@@ -678,8 +681,7 @@ whatsapp-marketing/
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   └── list_alerts_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
-│   │   │   │   │   │   ├── list_alerts_dto.py
-│   │   │   │   │   │   └── resolve_alert_dto.py
+│   │   │   │   │   │   └── list_alerts_dto.py                  # One problem
 │   │   │   │   │   ├── constants/                              # Fixed values
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
 │   │   │   │   │   ├── jobs/                                   # Background tasks
@@ -764,6 +766,9 @@ whatsapp-marketing/
 │   │   │   │   ├── modules/messages/                           # Sending, retries, limits and the queue
 │   │   │   │   ├── modules/webhooks/                           # Signed news, statuses, replies and STOP
 │   │   │   │   ├── modules/auto_replies/                       # Keywords, menu, limits, faults while sending
+│   │   │   │   ├── modules/follow_ups/                         # List, close, only the own ones
+│   │   │   │   ├── modules/reports/                            # Every number, and who may see it
+│   │   │   │   ├── modules/alerts/                             # List, resolve, not while paused
 │   │   │   │   ├── modules/templates/                          # Copy from Meta, list
 │   │   │   │   ├── modules/whatsapp_account/                   # Check, emergency stop, start again
 │   │   │   │   └── test_database.py                            # Migration and schema document match
