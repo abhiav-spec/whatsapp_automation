@@ -130,3 +130,19 @@ async def mark_stuck(db: AsyncSession, started_before: datetime) -> int:
     )
     change = update(Message).where(Message.id.in_(waiting)).values(status=MessageStatus.UNKNOWN)
     return (await db.execute(change, execution_options={"synchronize_session": False})).rowcount
+
+
+async def find_by_wamid(db: AsyncSession, wamid: str) -> tuple[UUID, UUID] | None:
+    """The message and its customer."""
+    query = select(Message.id, Message.contact_id).where(Message.wamid == wamid)
+    return (await db.execute(query)).tuples().one_or_none()
+
+
+async def count_unknown(db: AsyncSession, after: datetime, before: datetime) -> int:
+    query = select(func.count()).select_from(Message).where(Message.status == MessageStatus.UNKNOWN)
+    return await db.scalar(query.where(Message.send_started_at.between(after, before))) or 0
+
+
+async def has_accepted(db: AsyncSession, after: datetime, before: datetime) -> bool:
+    query = select(Message.id).where(Message.status == MessageStatus.ACCEPTED)
+    return await db.scalar(query.where(Message.accepted_at.between(after, before)).limit(1)) is not None

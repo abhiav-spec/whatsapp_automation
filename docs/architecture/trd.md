@@ -207,7 +207,7 @@ Events can arrive out of order, so a status only moves forward: accepted, sent, 
 
 Any of these records an opt-out and skips the customer’s queued messages:
 
-- A reply that is only STOP, UNSUBSCRIBE or an agreed Hindi equivalent, ignoring capitals and spaces
+- A reply that is only a STOP word in English or Hindi, ignoring capitals, spaces and punctuation. The list is in [webhooks.md](webhooks.md)
 - A stop event from Meta’s [user\_preferences webhook](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/user_preferences)
 - Error 131050 on a send
 - An opt-out entered by staff
@@ -216,7 +216,7 @@ A “resume” event from Meta does not restore consent by itself. An admin must
 
 ### Matching customers
 
-A customer with a WhatsApp username may reply without a phone number in the webhook. Meta always sends a [business-scoped user ID](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids), so the system saves it on the contact when it first appears with a known message or number. Replies are matched by that ID first, then by phone. A STOP that matches no one alerts the admin.
+A customer with a WhatsApp username may reply without a phone number in the webhook. Meta always sends a [business-scoped user ID](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids), so the system saves it on the contact when it first appears with a known message or number. Replies are matched by that ID first, then by phone, then by the message they answer. A STOP from an unknown number is saved as a hash, so the number starts as opted out if it is added later. Without a number, the admin gets an alert.
 
 ### Automatic replies
 

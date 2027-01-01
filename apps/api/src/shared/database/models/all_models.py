@@ -7,8 +7,10 @@ from shared.database.models import (  # noqa: F401
     consent,
     contact,
     import_file,
+    inbound_message,
     message,
     template,
     user,
+    webhook_event,
     whatsapp_account,
 )

@@ -1,4 +1,4 @@
-"""Tell the admin about tasks that failed 5 times. The messages themselves are still in PostgreSQL."""
+"""Tell the admin about tasks that failed 5 times. The work itself is still in PostgreSQL."""
 
 from datetime import timedelta
 
@@ -9,7 +9,7 @@ from modules.messages.constants.message_constants import CHECK_EVERY
 from shared.queue.connection import TaskQueue
 from shared.queue.topology import FAILED
 
-ALERT = "Some messages failed 5 times because of a fault in our software. They are tried again later."
+ALERT = "Some background work failed 5 times because of a fault in our software. It is tried again later."
 
 
 async def report_failed_tasks_job(

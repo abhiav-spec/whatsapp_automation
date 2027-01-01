@@ -45,5 +45,8 @@ class Message(Base):
     error_code: Mapped[int | None]
     send_started_at: Mapped[datetime | None]  # set by the database
     accepted_at: Mapped[datetime | None]
+    sent_at: Mapped[datetime | None]
+    delivered_at: Mapped[datetime | None]
+    read_at: Mapped[datetime | None]
     failed_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]

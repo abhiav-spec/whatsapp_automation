@@ -109,4 +109,5 @@ def test_create_secrets_fills_blanks_and_keeps_values(tmp_path):
     assert values["DATABASE_URL"] == ""
     assert len(values["JWT_SECRET"]) >= 43
     assert values["OTP_ENCRYPTION_KEY"]
+    assert len(values["WEBHOOK_VERIFY_TOKEN"]) >= 43
     assert env.stat().st_mode & 0o077 == 0  # only the owner can read it

@@ -9,6 +9,8 @@ from urllib.parse import parse_qs, urlsplit
 
 TOKEN = "made-up-token-for-tests"  # noqa: S105
 PHONE_NUMBER_ID = "100000000000001"
+APP_SECRET = "made-up-app-secret"  # noqa: S105
+VERIFY_TOKEN = "made-up-verify-token"  # noqa: S105
 GOOD = {
     "id": PHONE_NUMBER_ID,
     "display_phone_number": "+1 555-000-0001",

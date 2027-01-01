@@ -58,6 +58,8 @@ class Settings(DatabaseSettings):
     whatsapp_messaging_account_id: str | None = None
     graph_api_version: str | None = None
     rabbitmq_url: SecretStr | None = None  # without it, nothing is sent
+    meta_app_secret: SecretStr | None = None  # without these two, nothing is received
+    webhook_verify_token: SecretStr | None = None
     marketing_rate_inr: Decimal = Field(Decimal("0.8631"), gt=0, lt=100)  # for one message, before GST
     max_marketing_per_7_days: int = Field(2, ge=1, le=50)  # for one customer
     require_admin_approval: bool = False
@@ -84,11 +86,11 @@ class Settings(DatabaseSettings):
     def no_trailing_slash(cls, value: str) -> str:
         return value.rstrip("/")
 
-    @field_validator("whatsapp_access_token")
+    @field_validator("whatsapp_access_token", "meta_app_secret", "webhook_verify_token")
     @classmethod
     def must_be_one_word(cls, value: SecretStr | None) -> SecretStr | None:
         if value and not re.fullmatch(r"[!-~]+", value.get_secret_value()):
-            raise ValueError("must be the token only, without spaces")
+            raise ValueError("must be the value only, without spaces")
         return value
 
     @field_validator("whatsapp_phone_number_id", "whatsapp_messaging_account_id")

@@ -22,14 +22,14 @@ from shared.utils.time_util import now
 from shared.whatsapp.error_codes import RETRIES, SendProblem, pause_reason, send_problem
 
 
-async def _lock(db: AsyncSession, message_id: UUID) -> tuple[Contact | None, Message]:
+async def lock_with_contact(db: AsyncSession, message_id: UUID) -> tuple[Contact | None, Message]:
     """The customer first, then the message, as everywhere else. No contact means it was erased."""
     contact = await lock_for_message(db, await contact_of(db, message_id))
     return contact, await lock_message(db, message_id)
 
 
 async def save_accepted(db: AsyncSession, message_id: UUID, wamid: str) -> None:
-    contact, message = await _lock(db, message_id)
+    contact, message = await lock_with_contact(db, message_id)
     if contact is not None:
         message.wamid = wamid  # it can contain the phone number, so not after an erase
     if message.status in (MessageStatus.SENDING, MessageStatus.UNKNOWN):
@@ -38,7 +38,7 @@ async def save_accepted(db: AsyncSession, message_id: UUID, wamid: str) -> None:
 
 
 async def save_unclear(db: AsyncSession, message_id: UUID, *, was_sent_perhaps: bool) -> None:
-    _, message = await _lock(db, message_id)
+    _, message = await lock_with_contact(db, message_id)
     if message.status is not MessageStatus.SENDING:
         return
     if was_sent_perhaps:
@@ -48,7 +48,7 @@ async def save_unclear(db: AsyncSession, message_id: UUID, *, was_sent_perhaps: 
 
 
 async def save_refused(db: AsyncSession, phone_number_id: str, message_id: UUID, code: int | None) -> None:
-    contact, message = await _lock(db, message_id)
+    contact, message = await lock_with_contact(db, message_id)
     if message.status is not MessageStatus.SENDING:
         return
     message.error_code = code
@@ -65,12 +65,25 @@ async def save_refused(db: AsyncSession, phone_number_id: str, message_id: UUID,
         await _pause_campaign(db, message, TEMPLATE_PROBLEM)
     else:
         message.status, message.failed_at = MessageStatus.FAILED, now()
-        if problem is SendProblem.OPTED_OUT and contact is not None:
-            await db.flush()
-            await record_whatsapp_opt_out(db, contact)
-        elif problem is SendProblem.NOT_KNOWN and not message.is_test:
-            # Every other message could fail in the same way, so a person must look first.
-            await _pause_campaign(db, message, UNKNOWN_ERROR)
+        await act_on_failure(db, phone_number_id, contact, message)
+
+
+async def act_on_failure(
+    db: AsyncSession, phone_number_id: str, contact: Contact | None, message: Message
+) -> None:
+    """The message has failed. Does that matter for the customer, the campaign or all sending?"""
+    await db.flush()
+    code = message.error_code
+    problem = send_problem(code)
+    if problem is SendProblem.STOP_ALL:
+        await pause_all_sending(db, phone_number_id, pause_reason(code))
+    elif problem is SendProblem.OPTED_OUT and contact is not None:
+        await record_whatsapp_opt_out(db, contact)
+    elif problem is SendProblem.PAUSE_CAMPAIGN and not message.is_test:
+        await _pause_campaign(db, message, TEMPLATE_PROBLEM)
+    elif problem is SendProblem.NOT_KNOWN and not message.is_test:
+        # Every other message could fail in the same way, so a person must look first.
+        await _pause_campaign(db, message, UNKNOWN_ERROR)
 
 
 def _queue_again(message: Message, wait: timedelta = timedelta(0)) -> None:

@@ -3,18 +3,21 @@
 from aio_pika.abc import AbstractChannel, AbstractQueue
 
 SEND = "messages.send"
+EVENTS = "webhooks.process"
 FAILED = "tasks.failed"
 
 MAX_DELIVERIES = 5
 
 # Quorum queues are saved on disk, so tasks survive a restart.
+_WORK = {
+    "x-queue-type": "quorum",
+    "x-delivery-limit": MAX_DELIVERIES,
+    "x-dead-letter-exchange": "",
+    "x-dead-letter-routing-key": FAILED,
+}
 _SETTINGS = {
-    SEND: {
-        "x-queue-type": "quorum",
-        "x-delivery-limit": MAX_DELIVERIES,
-        "x-dead-letter-exchange": "",
-        "x-dead-letter-routing-key": FAILED,
-    },
+    SEND: _WORK,
+    EVENTS: _WORK,
     FAILED: {"x-queue-type": "quorum"},
 }
 
