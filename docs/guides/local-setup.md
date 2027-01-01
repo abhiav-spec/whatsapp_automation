@@ -61,11 +61,12 @@ Put this in `apps/api/.env`:
 RABBITMQ_URL=amqp://app:local-only@localhost:5672/
 ```
 
-Then keep two more terminals open beside the API, both in `apps/api` with `.venv` active:
+Then keep three more terminals open beside the API, all in `apps/api` with `.venv` active:
 
 ```bash
 python -m workers.dispatcher   # chooses messages and runs the other background jobs
 python -m workers.sender       # sends them
+python -m workers.event_processor   # handles statuses and replies, see meta-setup.md
 ```
 
 Stop them with Ctrl + C. The first real message:

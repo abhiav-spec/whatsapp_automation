@@ -21,6 +21,7 @@ class Contact(Base):
     name: Mapped[str | None]
     phone: Mapped[str | None]  # empty after erasing
     phone_hash: Mapped[bytes | None]
+    whatsapp_user_id: Mapped[str | None]  # from Meta, for customers with a username
     # The database sets these three. Change them only by adding a consent event.
     consent_status: Mapped[ConsentStatus] = mapped_column(consent_status_type, server_default=FetchedValue())
     consented_at: Mapped[datetime | None] = mapped_column(server_default=FetchedValue())

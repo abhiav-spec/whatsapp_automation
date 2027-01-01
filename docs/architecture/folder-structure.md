@@ -342,7 +342,8 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── list_contacts_service.py
 │   │   │   │   │   │   ├── lock_contact_service.py             # Used by the consent module too
 │   │   │   │   │   │   ├── save_many_contacts_service.py       # Used by the imports module
-│   │   │   │   │   │   └── update_contact_service.py
+│   │   │   │   │   │   ├── update_contact_service.py
+│   │   │   │   │   │   └── whatsapp_person_service.py          # Who wrote this?
 │   │   │   │   │   ├── repositories/                           # Database queries
 │   │   │   │   │   │   ├── audience_repository.py              # Customers of a campaign
 │   │   │   │   │   │   ├── contact_tags_repository.py          # Tags of customers
@@ -350,7 +351,8 @@ whatsapp-marketing/
 │   │   │   │   │   │   ├── erase_contact_repository.py
 │   │   │   │   │   │   ├── get_contact_repository.py           # Find or lock one customer
 │   │   │   │   │   │   ├── list_contacts_repository.py
-│   │   │   │   │   │   └── save_many_contacts_repository.py    # Thousands of customers, a few queries
+│   │   │   │   │   │   ├── save_many_contacts_repository.py    # Thousands of customers, a few queries
+│   │   │   │   │   │   └── whatsapp_person_repository.py       # Meta's user ID
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   ├── contact_filters.py                  # Shared by the list and the export
 │   │   │   │   │   │   ├── create_contact_validation.py
@@ -522,10 +524,12 @@ whatsapp-marketing/
 │   │   │   │   │       ├── cost_util.py                        # Rupees with GST
 │   │   │   │   │       └── message_values_util.py              # Values for one customer
 │   │   │   │   ├── messages/                                   # Sending queue (no API, used by workers)
+│   │   │   │   │   ├── router.py
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
 │   │   │   │   │   ├── services/                               # Business rules
 │   │   │   │   │   │   ├── check_message_service.py            # Every rule, just before sending
 │   │   │   │   │   │   ├── daily_limit_service.py              # Meta's 24-hour limit
+│   │   │   │   │   │   ├── message_facts_service.py            # Used by the webhooks module
 │   │   │   │   │   │   ├── queue_messages_service.py           # Used by the campaigns module
 │   │   │   │   │   │   ├── save_result_service.py              # What Meta's answer means
 │   │   │   │   │   │   ├── send_message_service.py             # Check the rules, then send once
@@ -542,32 +546,40 @@ whatsapp-marketing/
 │   │   │   │   │   ├── jobs/                                   # Background tasks
 │   │   │   │   │   │   ├── mark_stuck_messages_job.py          # Unclear results become unknown
 │   │   │   │   │   │   ├── publish_messages_job.py             # Producer: queued rows to RabbitMQ
-│   │   │   │   │   │   └── report_failed_tasks_job.py          # Alert for the admin
+│   │   │   │   │   │   ├── report_failed_tasks_job.py          # Alert for the admin
+│   │   │   │   │   │   └── report_unknown_messages_job.py      # Alert after 24 hours
 │   │   │   │   │   └── utils/                                  # Small helpers
 │   │   │   │   ├── webhooks/                                   # Events from Meta
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
-│   │   │   │   │   │   ├── verify_webhook_controller.py        # GET /webhooks/whatsapp
-│   │   │   │   │   │   └── receive_webhook_controller.py       # POST /webhooks/whatsapp
+│   │   │   │   │   │   ├── receive_webhook_controller.py       # POST /webhooks/whatsapp
+│   │   │   │   │   │   └── verify_webhook_controller.py        # GET /webhooks/whatsapp
 │   │   │   │   │   ├── services/                               # Business rules
-│   │   │   │   │   │   ├── verify_webhook_service.py
-│   │   │   │   │   │   └── receive_webhook_service.py
+│   │   │   │   │   │   ├── receive_webhook_service.py
+│   │   │   │   │   │   ├── stop_person_service.py              # A STOP, also from unknown people
+│   │   │   │   │   │   └── verify_webhook_service.py
 │   │   │   │   │   ├── repositories/                           # Database queries
+│   │   │   │   │   │   ├── inbound_message_repository.py       # Save a reply
 │   │   │   │   │   │   └── receive_webhook_repository.py
 │   │   │   │   │   ├── validations/                            # Check the input (Pydantic)
 │   │   │   │   │   │   └── verify_webhook_validation.py
 │   │   │   │   │   ├── dto/                                    # Shape of the answer (Pydantic)
 │   │   │   │   │   ├── constants/                              # Fixed values
+│   │   │   │   │   │   └── webhook_constants.py                # Limits and times
 │   │   │   │   │   ├── events/                                 # Queue and webhook handlers
-│   │   │   │   │   │   ├── webhook_task_handler.py             # Consumer: picks the right handler
-│   │   │   │   │   │   ├── message_status_handler.py           # Delivered, read, failed
 │   │   │   │   │   │   ├── incoming_message_handler.py         # Customer replies
-│   │   │   │   │   │   └── user_preference_handler.py          # Stop or resume inside WhatsApp
+│   │   │   │   │   │   ├── message_status_handler.py           # Delivered, read, failed
+│   │   │   │   │   │   ├── outcome.py                          # What a handler found out
+│   │   │   │   │   │   ├── user_preference_handler.py          # Stop or resume inside WhatsApp
+│   │   │   │   │   │   └── webhook_task_handler.py             # Consumer: picks the right handler
 │   │   │   │   │   ├── jobs/                                   # Background tasks
+│   │   │   │   │   │   ├── delete_old_events_job.py            # Remove raw events after 30 days
 │   │   │   │   │   │   ├── publish_events_job.py               # Producer: saved events to RabbitMQ
-│   │   │   │   │   │   └── delete_old_events_job.py            # Remove raw events after 30 days
+│   │   │   │   │   │   └── report_silence_job.py               # Alert when Meta says nothing
 │   │   │   │   │   └── utils/                                  # Small helpers
-│   │   │   │   │       └── event_key_util.py                   # Spot repeated events
+│   │   │   │   │       ├── clean_json_util.py                  # What PostgreSQL refuses
+│   │   │   │   │       ├── event_key_util.py                   # Spot repeated events
+│   │   │   │   │       └── stop_word_util.py                   # STOP in English and Hindi
 │   │   │   │   ├── auto_replies/                               # Keyword replies, edited by admins
 │   │   │   │   │   ├── router.py                               # Addresses of this module
 │   │   │   │   │   ├── controllers/                            # Read the request, return the answer
@@ -744,6 +756,7 @@ whatsapp-marketing/
 │   │   │   │   ├── modules/users/                              # Who may use it, create, list, change, activity
 │   │   │   │   ├── modules/campaigns/                          # Drafts, confirm, control, jobs
 │   │   │   │   ├── modules/messages/                           # Sending, retries, limits and the queue
+│   │   │   │   ├── modules/webhooks/                           # Signed news, statuses, replies and STOP
 │   │   │   │   ├── modules/templates/                          # Copy from Meta, list
 │   │   │   │   ├── modules/whatsapp_account/                   # Check, emergency stop, start again
 │   │   │   │   └── test_database.py                            # Migration and schema document match

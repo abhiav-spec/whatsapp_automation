@@ -16,7 +16,11 @@ from modules.campaigns.jobs.start_scheduled_campaigns_job import start_scheduled
 from modules.messages.jobs.mark_stuck_messages_job import mark_stuck_messages_job
 from modules.messages.jobs.publish_messages_job import publish_messages_job
 from modules.messages.jobs.report_failed_tasks_job import report_failed_tasks_job
+from modules.messages.jobs.report_unknown_messages_job import report_unknown_messages_job
 from modules.templates.jobs.sync_templates_job import sync_templates_job
+from modules.webhooks.jobs.delete_old_events_job import delete_old_events_job
+from modules.webhooks.jobs.publish_events_job import publish_events_job
+from modules.webhooks.jobs.report_silence_job import report_silence_job
 from modules.whatsapp_account.jobs.refresh_account_job import refresh_account_job
 from shared.config.settings import Settings, get_settings
 from shared.database.engine import create_engine
@@ -33,8 +37,11 @@ JOBS = (
     start_scheduled_campaigns_job,
     complete_campaigns_job,
     mark_stuck_messages_job,
+    report_unknown_messages_job,
+    report_silence_job,
+    delete_old_events_job,
 )
-QUEUE_JOBS = (publish_messages_job, report_failed_tasks_job)  # these need RabbitMQ
+QUEUE_JOBS = (publish_messages_job, publish_events_job, report_failed_tasks_job)  # these need RabbitMQ
 
 
 AFTER_A_FAULT = timedelta(minutes=1)

@@ -52,6 +52,7 @@ NEW_SECRETS: dict[str, Callable[[], str]] = {
     "JWT_SECRET": lambda: secrets.token_urlsafe(48),
     "OTP_ENCRYPTION_KEY": lambda: Fernet.generate_key().decode(),
     "PHONE_HASH_SECRET": lambda: secrets.token_urlsafe(48),
+    "WEBHOOK_VERIFY_TOKEN": lambda: secrets.token_urlsafe(32),
 }
 
 

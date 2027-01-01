@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+import os
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import pytest
@@ -9,6 +11,8 @@ from factories import BODY, VARIABLES
 
 from shared.database.engine import create_engine
 from shared.database.session import create_session_factory
+from shared.queue.connection import TaskQueue
+from shared.queue.topology import EVENTS, FAILED, SEND
 
 CONSENT = {"source": "website"}
 
@@ -100,3 +104,49 @@ def move(db):
             db.rows(f"update messages set status = %s where {rule}", status, UUID(campaign), contact, contact)  # noqa: S608
 
     return to
+
+
+@pytest.fixture(scope="session")
+def rabbitmq_url() -> str:
+    url = os.environ.get("TEST_RABBITMQ_URL", "")
+    if not url:
+        if os.environ.get("CI"):
+            pytest.fail("TEST_RABBITMQ_URL is missing, so the tests that matter most would not run")
+        pytest.skip("TEST_RABBITMQ_URL is not set")
+    if not urlsplit(url).path.endswith("_test"):
+        pytest.exit("The RabbitMQ virtual host must end in _test, because its tasks are deleted", 1)
+    return url
+
+
+@pytest.fixture
+def settings(app, db, meta):
+    return app.state.settings
+
+
+@pytest.fixture
+def rabbit(rabbitmq_url, settings):
+    """Settings with RabbitMQ, and empty queues."""
+
+    async def empty():
+        tasks = TaskQueue(rabbitmq_url)
+        async with tasks.channel() as channel:
+            for name in (SEND, EVENTS, FAILED):
+                await (await channel.get_queue(name)).purge()
+        await tasks.close()
+
+    asyncio.run(empty())
+    return settings.model_copy(update={"rabbitmq_url": type(settings.jwt_secret)(rabbitmq_url)})
+
+
+@pytest.fixture
+def ready(add_campaign, add_customer, act, db):
+    """A confirmed campaign for this many new customers. Return its ID."""
+
+    def make(customers=1) -> str:
+        for _ in range(customers):
+            add_customer()
+        campaign = add_campaign()
+        act(campaign, "confirm")
+        return campaign
+
+    return make

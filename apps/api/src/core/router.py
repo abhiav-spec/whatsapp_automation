@@ -11,12 +11,14 @@ from modules.imports.router import router as imports_router
 from modules.tags.router import router as tags_router
 from modules.templates.router import router as templates_router
 from modules.users.router import router as users_router
+from modules.webhooks.router import router as webhooks_router
 from modules.whatsapp_account.router import router as whatsapp_account_router
 from shared.constants.cookies import API_PATH
 
 
 def add_routers(app: FastAPI) -> None:
     app.include_router(health_router)
+    app.include_router(webhooks_router)
     app.include_router(auth_router, prefix=API_PATH)
     app.include_router(users_router, prefix=API_PATH)
     app.include_router(contacts_router, prefix=API_PATH)

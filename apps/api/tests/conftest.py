@@ -19,7 +19,7 @@ import pytest
 import uvicorn
 from cryptography.fernet import Fernet
 from factories import Browser, Database, save_user
-from fake_meta.server import PHONE_NUMBER_ID, TOKEN, FakeMeta
+from fake_meta.server import APP_SECRET, PHONE_NUMBER_ID, TOKEN, VERIFY_TOKEN, FakeMeta
 from fastapi import Depends, FastAPI
 from sqlalchemy.engine import make_url
 
@@ -93,6 +93,8 @@ def whatsapp_settings(fake_meta: FakeMeta) -> dict[str, str]:
         "whatsapp_messaging_account_id": "200000000000002",
         "graph_api_version": "v25.0",
         "graph_api_address": fake_meta.address,
+        "meta_app_secret": APP_SECRET,
+        "webhook_verify_token": VERIFY_TOKEN,
     }
 
 
