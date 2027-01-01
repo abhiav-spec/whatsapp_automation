@@ -6,6 +6,7 @@ python -m core.cli create-secrets    fill in the blank secrets in .env
 python -m core.cli create-admin      create the first admin
 python -m core.cli reset-password    give an account a temporary password
 python -m core.cli reset-otp         remove an account's OTP, for a lost phone
+python -m core.cli add-example-replies   example automatic replies, for the test number
 """
 
 import argparse
@@ -23,6 +24,7 @@ from sqlalchemy.exc import ProgrammingError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.admin_commands import create_first_admin, reset_otp, reset_password
+from core.example_replies import add_example_replies
 from modules.whatsapp_account.dto.get_account_status_dto import AccountStatusDto
 from modules.whatsapp_account.services.get_account_status_service import get_account_status
 from modules.whatsapp_account.services.refresh_account_service import refresh_account
@@ -168,6 +170,17 @@ def reset_otp_command() -> None:
     print("OTP removed. All logins ended, and OTP is set up again at the next login.")
 
 
+def add_example_replies_command() -> None:
+    if get_settings().environment == "production":
+        raise AppError("Examples are only for testing. Write the real replies in the Admin portal.")
+
+    async def add(db: AsyncSession) -> None:
+        added = await add_example_replies(db)
+        print("\n".join(f"Added: {name}" for name in added) or "Nothing was added. They exist already.")
+
+    _with_session(add)
+
+
 COMMANDS = {
     "check-db": check_db,
     "check-whatsapp": check_whatsapp,
@@ -175,6 +188,7 @@ COMMANDS = {
     "create-admin": create_admin,
     "reset-password": reset_password_command,
     "reset-otp": reset_otp_command,
+    "add-example-replies": add_example_replies_command,
 }
 
 

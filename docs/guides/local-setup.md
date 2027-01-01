@@ -66,7 +66,7 @@ Then keep three more terminals open beside the API, all in `apps/api` with `.ven
 ```bash
 python -m workers.dispatcher   # chooses messages and runs the other background jobs
 python -m workers.sender       # sends them
-python -m workers.event_processor   # handles statuses and replies, see meta-setup.md
+python -m workers.event_processor   # handles statuses, replies and our answers, see meta-setup.md
 ```
 
 Stop them with Ctrl + C. The first real message:
@@ -84,5 +84,6 @@ Stop them with Ctrl + C. The first real message:
 | `python -m core.cli check-whatsapp` | Checks the WhatsApp settings with Meta |
 | `python -m core.cli reset-password` | The only admin forgot the password |
 | `python -m core.cli reset-otp` | The only admin lost the phone and the recovery codes |
+| `python -m core.cli add-example-replies` | You want to try automatic replies with the test number |
 
 Keep real customer data out of the development database.

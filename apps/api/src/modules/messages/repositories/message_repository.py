@@ -146,3 +146,17 @@ async def count_unknown(db: AsyncSession, after: datetime, before: datetime) -> 
 async def has_accepted(db: AsyncSession, after: datetime, before: datetime) -> bool:
     query = select(Message.id).where(Message.status == MessageStatus.ACCEPTED)
     return await db.scalar(query.where(Message.accepted_at.between(after, before)).limit(1)) is not None
+
+
+async def campaign_of(db: AsyncSession, message_id: UUID) -> UUID | None:
+    return await db.scalar(select(Message.campaign_id).where(Message.id == message_id))
+
+
+async def newest_campaign_for(db: AsyncSession, contact_id: UUID, since: datetime) -> UUID | None:
+    """The campaign that wrote to this customer last."""
+    query = select(Message.campaign_id).where(
+        Message.contact_id == contact_id,
+        Message.send_started_at > since,
+        Message.status.not_in(DID_NOT_REACH),
+    )
+    return await db.scalar(query.order_by(Message.send_started_at.desc()).limit(1))

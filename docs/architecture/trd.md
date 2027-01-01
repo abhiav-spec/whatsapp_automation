@@ -220,7 +220,7 @@ A customer with a WhatsApp username may reply without a phone number in the webh
 
 ### Automatic replies
 
-The event-processor checks each customer message in this order: STOP, open follow-up, request for a person, keyword or button match, then the menu. The [flow document](../product/app-flow.md) shows every branch.
+The event-processor checks each customer message in this order: STOP, open follow-up, request for a person, keyword or button match, then the menu. The [flow document](../product/app-flow.md) shows every branch, and [auto-replies.md](auto-replies.md) has the details.
 
 A reply is sent as free-form text only within 24 hours of the customer’s message, and at most 5 times per customer in an hour. An unclear send result is marked unknown and not resent. Version 1 has no chat inbox, so staff answer follow-ups by phone.
 
