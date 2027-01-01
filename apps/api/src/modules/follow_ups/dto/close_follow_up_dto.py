@@ -1,1 +1,0 @@
-"""Close follow up dto."""

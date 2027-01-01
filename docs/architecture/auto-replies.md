@@ -4,7 +4,7 @@ Jan 1, 2027 · Abhinav
 
 When a customer writes to us, the software answers by itself. It uses fixed keywords, not AI. An admin writes every answer.
 
-**Status:** the backend is written in `apps/api/src/modules/auto_replies`. Opening a follow-up works too. Listing and closing follow-ups comes with the follow_ups module, so until then an open follow-up keeps the automatic replies quiet for that customer.
+**Status:** the backend is written in `apps/api/src/modules/auto_replies`. Staff see and close the follow-ups with the [follow_ups module](follow-ups.md).
 
 ## The three APIs
 
