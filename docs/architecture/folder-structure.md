@@ -787,9 +787,13 @@ whatsapp-marketing/
 │   │   │   ├── app/
 │   │   │   │   ├── router.tsx                                  # Page addresses
 │   │   │   │   ├── providers.tsx                               # Login and data loading
+│   │   │   │   ├── menu.tsx                                    # Pages in the menu
 │   │   │   │   └── layout.tsx                                  # Menu and header
 │   │   │   ├── pages/
 │   │   │   │   ├── LoginPage.tsx
+│   │   │   │   ├── EnterCodePage.tsx                           # 6-digit code or recovery code
+│   │   │   │   ├── SetUpCodePage.tsx                           # QR code at the first login
+│   │   │   │   ├── RecoveryCodes.tsx                           # Shown once
 │   │   │   │   ├── ChangePasswordPage.tsx                      # Required at first login
 │   │   │   │   ├── DashboardPage.tsx
 │   │   │   │   ├── ContactsPage.tsx
@@ -806,16 +810,15 @@ whatsapp-marketing/
 │   │   │   │   ├── ApprovalsPage.tsx                           # Used when approval is on
 │   │   │   │   ├── AutoRepliesPage.tsx                         # Edit keywords and replies
 │   │   │   │   ├── AlertsPage.tsx
-│   │   │   │   └── WhatsappSettingsPage.tsx
-│   │   │   ├── config/
-│   │   │   │   └── env.ts
+│   │   │   │   ├── WhatsappSettingsPage.tsx
+│   │   │   │   ├── NotFoundPage.tsx
+│   │   │   │   └── NotBuiltPage.tsx                            # Until every page is ready
+│   │   │   ├── portal.test.tsx                                 # The whole portal with a pretend backend
 │   │   │   └── index.css
-│   │   ├── tests/
 │   │   ├── index.html
 │   │   ├── vite.config.ts
 │   │   ├── tsconfig.json
-│   │   ├── package.json
-│   │   └── .env.example
+│   │   └── package.json
 │   └── staff-portal/                                           # React portal for staff
 │       ├── public/
 │       │   └── logo.svg
@@ -852,7 +855,11 @@ whatsapp-marketing/
 │   │   ├── src/
 │   │   │   ├── components/
 │   │   │   │   ├── Button.tsx
+│   │   │   │   ├── Card.tsx
 │   │   │   │   ├── Input.tsx
+│   │   │   │   ├── Loading.tsx
+│   │   │   │   ├── Logo.tsx
+│   │   │   │   ├── PageHeader.tsx
 │   │   │   │   ├── Select.tsx
 │   │   │   │   ├── Dialog.tsx
 │   │   │   │   ├── Table.tsx
@@ -860,17 +867,22 @@ whatsapp-marketing/
 │   │   │   │   ├── StatusBadge.tsx
 │   │   │   │   ├── EmptyState.tsx
 │   │   │   │   └── ErrorMessage.tsx
-│   │   │   └── index.ts
+│   │   │   ├── index.ts
+│   │   │   └── theme.css                                       # Colors and fonts
 │   │   └── package.json
 │   ├── api-client/                                             # Generated from the backend, never edited by hand
 │   │   ├── src/
 │   │   │   ├── generated/
+│   │   │   │   └── schema.d.ts                                 # Made by scripts/generate-api-client.sh
 │   │   │   ├── client.ts                                       # Cookies, CSRF and errors
+│   │   │   ├── client.test.ts
 │   │   │   └── index.ts
 │   │   └── package.json
 │   └── features/                                               # Screens used by both portals
 │       ├── src/
 │       │   ├── auth/
+│       │   │   ├── AuthLayout.tsx                              # Look of all login pages
+│       │   │   ├── CodeInput.tsx
 │       │   │   ├── LoginForm.tsx
 │       │   │   ├── ChangePasswordForm.tsx
 │       │   │   ├── useCurrentUser.ts
@@ -894,15 +906,18 @@ whatsapp-marketing/
 │       │   │   ├── CostEstimate.tsx
 │       │   │   ├── ConfirmDialog.tsx
 │       │   │   ├── CampaignProgress.tsx
+│       │   │   ├── CampaignStatusBadge.tsx
 │       │   │   └── useCampaigns.ts
 │       │   ├── reports/
 │       │   │   ├── ReportTotals.tsx
 │       │   │   ├── FailureReasons.tsx
-│       │   │   └── useCampaignReport.ts
-│       │   └── follow-ups/
-│       │       ├── FollowUpList.tsx
-│       │       ├── CloseFollowUpDialog.tsx
-│       │       └── useFollowUps.ts
+│       │   │   ├── useCampaignReport.ts
+│       │   │   └── useDashboard.ts
+│       │   ├── follow-ups/
+│       │   │   ├── FollowUpList.tsx
+│       │   │   ├── CloseFollowUpDialog.tsx
+│       │   │   └── useFollowUps.ts
+│       │   └── index.ts
 │       └── package.json
 ├── infrastructure/                                             # Server files
 │   ├── caddy/
@@ -932,6 +947,7 @@ whatsapp-marketing/
 │   │   └── app-flow.md
 │   ├── architecture/
 │   │   ├── trd.md
+│   │   ├── admin-portal.md
 │   │   ├── auth.md                                             # How the login works
 │   │   ├── users.md                                            # How staff accounts work
 │   │   ├── contacts.md                                         # How customers and tags work
@@ -972,6 +988,9 @@ whatsapp-marketing/
 ├── docker-compose.prod.yml                                     # Extra settings for the server
 ├── package.json                                                # Frontend workspaces
 ├── package-lock.json
+├── tsconfig.base.json
+├── vitest.config.ts                                            # Portal tests
+├── vitest.setup.ts
 ├── Makefile                                                    # Short commands
 ├── .env.example                                                # Setting names only
 ├── .gitignore                                                  # Keeps secrets and customer files out
