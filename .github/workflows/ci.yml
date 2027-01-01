@@ -63,10 +63,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install and build both portals
+      - name: Install, test and build the portals
         run: |
           if grep -q '"build"' apps/*/package.json; then
             npm ci
+            npm test
             npm run build --workspaces --if-present
           else
             echo "::notice::The portals have no build step yet."

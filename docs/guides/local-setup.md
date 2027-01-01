@@ -39,6 +39,19 @@ Enter `admin` in the `x-portal` box of every request.
 
 From the second login on, use `POST /auth/otp/verify` instead of steps 2 and 3.
 
+## Start the Admin portal
+
+You need [Node.js](https://nodejs.org) 22 or newer. Keep the API running. In a second terminal, in the main project folder:
+
+```bash
+npm install          # the first time, and after an update
+npm run dev:admin
+```
+
+Open http://localhost:5173 and log in with the account from `create-admin`. Use exactly this address, because the API refuses logins from `127.0.0.1` or another port. If you already set up the authenticator app, the portal asks only for its code.
+
+What is ready is listed in [the Admin portal document](../architecture/admin-portal.md).
+
 ## Create a staff account
 
 1. Log in as the admin. Copy the `csrf_token` from the answer of `POST /auth/refresh` or `GET /auth/me`.

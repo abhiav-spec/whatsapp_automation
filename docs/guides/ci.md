@@ -19,7 +19,7 @@ A new push to a pull request cancels the older run, so you only wait for the lat
 | Check | File | What it does | Fails when |
 | --- | --- | --- | --- |
 | Backend | `ci.yml` | Installs `apps/api`, runs `ruff`, then runs every test with an empty PostgreSQL 18 and RabbitMQ 4 | Packages do not install, or a code or test error is found |
-| Frontend | `ci.yml` | Runs `npm ci` and builds both portals | The build breaks, or `package-lock.json` is missing or out of date |
+| Frontend | `ci.yml` | Runs `npm ci`, every portal test, then builds the portals | A test or type is wrong, the build breaks, or `package-lock.json` is missing or out of date |
 | Config | `ci.yml` | Checks every `.env.example`, and that no `.env` file is in Git | A real value, a repeated setting, a badly written line or a committed `.env` file is found |
 | Secret scan | `ci.yml` | Runs gitleaks over the whole Git history | A password or token is found in any commit |
 | Package | `package.yml` | Builds the files for deployment and keeps them for 14 days | The build or the packing step breaks |
@@ -72,6 +72,16 @@ python -m pytest
 ```
 
 The tests delete everything in that database and queue, so they refuse any name that does not end in `_test`. They never read `.env`. Never use the Neon database here.
+
+### Run the portal tests
+
+In the main project folder, with Node.js 22 or newer:
+
+```bash
+npm ci
+npm test
+npm run build
+```
 
 ## When a check fails
 

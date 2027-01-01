@@ -1,0 +1,50 @@
+/* Colors and fonts of both portals, from the design. */
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans";
+@source "../../";
+
+@theme {
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --color-ink: #14211b;
+  --color-quiet: #56665e;
+  --color-line: #dfe6e2;
+  --color-edge: #b9c5be;
+  --color-field: #83938a;
+  --color-ground: #f5f8f6;
+  --color-head: #eef3f0;
+  --color-brand: #0b6b4a;
+  --color-brand-dark: #084f37;
+  --color-deep: #0d3b2c;
+  --color-deep-2: #1d5542;
+  --color-on-deep: #cfe0d8;
+  --color-ring: #b9dccd;
+  --color-good: #dff1e7;
+  --color-good-ink: #0a5439;
+  --color-wait: #e3ecf8;
+  --color-wait-ink: #1d4a80;
+  --color-warn: #fbeccf;
+  --color-warn-ink: #6f4700;
+  --color-bad: #fbe3e0;
+  --color-bad-ink: #8c1d13;
+  --color-calm: #e9eeeb;
+  --color-calm-ink: #43524a;
+}
+
+@layer base {
+  body {
+    @apply bg-ground font-sans text-[15px] leading-normal text-ink;
+  }
+  button,
+  select {
+    @apply cursor-pointer disabled:cursor-default;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-1 outline-ring;
+  }
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
