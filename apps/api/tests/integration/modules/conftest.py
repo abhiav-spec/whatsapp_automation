@@ -10,7 +10,7 @@ from uuid import UUID
 
 import httpx
 import pytest
-from factories import BODY, VARIABLES
+from factories import BODY, VARIABLES, save_user
 from fake_meta.server import APP_SECRET, PHONE_NUMBER_ID
 
 from modules.webhooks.events.webhook_task_handler import webhook_task_handler
@@ -22,6 +22,14 @@ from shared.whatsapp.client import create_whatsapp_client
 
 CONSENT = {"source": "website"}
 WEBHOOK_PATH = "/webhooks/whatsapp"
+
+
+@pytest.fixture
+def other_staff(db, open_browser):
+    browser = open_browser("staff")
+    browser.user = save_user(db, email="other@example.com")
+    browser.login(browser.user.email)
+    return browser
 
 
 @pytest.fixture
