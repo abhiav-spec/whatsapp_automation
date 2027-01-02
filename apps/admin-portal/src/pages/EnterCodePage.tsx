@@ -37,7 +37,7 @@ export function EnterCodePage() {
       <form onSubmit={submit} className="flex flex-col gap-6">
         {verify.error && <ErrorMessage>{errorText(verify.error)}</ErrorMessage>}
         {hasNoPhone ? (
-          <Input key="recovery" label="Recovery code" autoComplete="off" placeholder="ABCD-EFGH-IJKL-MNOP" maxLength={30} {...field} />
+          <Input key="recovery" className="min-h-12 text-base" label="Recovery code" autoComplete="off" placeholder="ABCD-EFGH-IJKL-MNOP" maxLength={30} {...field} />
         ) : (
           <CodeInput key="code" label="6-digit code" {...field} />
         )}

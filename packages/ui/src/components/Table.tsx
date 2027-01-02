@@ -5,13 +5,13 @@ export type Column<Row> = {
   cell: (row: Row) => ReactNode;
   isNumber?: boolean;
 };
-type Props<Row> = { columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row) => string; label: string };
+type Props<Row> = { columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row) => string; label: string; isNarrow?: boolean };
 
 /** The first column names the row. On a phone the table scrolls sideways. */
-export function Table<Row>({ columns, rows, rowKey, label }: Props<Row>) {
+export function Table<Row>({ columns, rows, rowKey, label, isNarrow }: Props<Row>) {
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-white" tabIndex={0} role="region" aria-label={label}>
-      <table className="w-full min-w-3xl border-collapse text-left">
+      <table className={`w-full border-collapse text-left ${isNarrow ? "" : "min-w-3xl"}`}>
         <thead className="bg-head text-sm text-quiet">
           <tr>
             {columns.map(({ title, isNumber }) => (

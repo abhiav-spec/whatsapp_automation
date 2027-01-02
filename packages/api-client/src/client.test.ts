@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, errorText, keepSession, setUpApi, type Session } from "./client";
+import { ApiError, api, errorText, keepSession, query, setUpApi, type Session } from "./client";
 
 const session = (csrf: string) => ({ csrf_token: csrf }) as Session;
 const answer = (status: number, body?: unknown) =>
@@ -27,6 +27,24 @@ describe("requests", () => {
     expect(headers(0)).toEqual({ "X-Portal": "admin" });
     expect(headers(1)).toMatchObject({ "X-CSRF-Token": "token-1", "Content-Type": "application/json" });
     expect(server.mock.calls[1]![1]).toMatchObject({ body: '{"name":"VIP"}', credentials: "same-origin" });
+  });
+
+  it("lets the browser describe a file", async () => {
+    server.mockResolvedValue(answer(200, {}));
+    await api.post("/contacts/import", new FormData());
+    expect(headers(0)).not.toHaveProperty("Content-Type");
+    expect(server.mock.calls[0]![1].body).toBeInstanceOf(FormData);
+  });
+
+  it("loads every page of a list", async () => {
+    server.mockImplementation(async (path) => answer(200, path.endsWith("page=1") ? { items: [1, 2], total: 3 } : { items: [3], total: 3 }));
+    expect(await api.all("/users")).toEqual([1, 2, 3]);
+    expect(server).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves out filters that are not set", () => {
+    expect(query({ search: "a & b", tag: "", page: 2, more: undefined })).toBe("?search=a+%26+b&page=2");
+    expect(query({ tag: "" })).toBe("");
   });
 
   it("returns nothing for an answer without a body", async () => {

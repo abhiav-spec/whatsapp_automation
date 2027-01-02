@@ -1,2 +1,0 @@
-// Templatepicker.
-export {};

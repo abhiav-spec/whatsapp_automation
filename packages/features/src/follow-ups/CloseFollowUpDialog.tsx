@@ -1,2 +1,0 @@
-// Closefollowupdialog.
-export {};

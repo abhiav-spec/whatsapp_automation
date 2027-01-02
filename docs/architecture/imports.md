@@ -4,7 +4,7 @@ Dec 31, 2026 · Abhinav
 
 The imports module adds many customers at once from an Excel or CSV file. Good rows are saved, and bad rows are listed with a reason.
 
-**Status:** the backend is written in `apps/api/src/modules/imports`. The upload page comes with the portals.
+**Status:** the backend is written in `apps/api/src/modules/imports`. The upload page is in the [Admin portal](admin-portal.md).
 
 ## The three APIs
 
