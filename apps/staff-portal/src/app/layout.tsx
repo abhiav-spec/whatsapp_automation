@@ -1,2 +1,0 @@
-// Menu and header.
-export {};

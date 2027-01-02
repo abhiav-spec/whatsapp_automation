@@ -1,7 +1,15 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "strict": true,
-    "jsx": "react-jsx"
+    "types": [
+      "vite/client"
+    ]
   },
-  "include": ["src"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "../../vite.portal.ts",
+    "../../packages/*/src",
+    "../../vitest.setup.ts"
+  ]
 }

@@ -1,4 +1,4 @@
-import { FollowUpDetails, FollowUpList, Loaded, useFilters, useFollowUps, useUsers } from "@whatsapp/features";
+import { FollowUpDetails, FollowUpList, Loaded, useFilters, useFollowUps, useIsAdmin, useUsers } from "../index";
 import { EmptyState, PageHeader, Pagination, Select } from "@whatsapp/ui";
 
 const STATUSES = [
@@ -11,16 +11,19 @@ export function FollowUpsPage() {
   const { chosen, ...wanted } = filters;
   const followUps = useFollowUps(wanted, page);
   const { data: users = [] } = useUsers();
+  const isAdmin = useIsAdmin();
   return (
     <>
       <PageHeader title="Follow-ups" text={filters.status ? "These are done. The newest comes first." : "These customers need a call. Who waits longest comes first."}>
         <Select label="Show" value={filters.status} onChange={(e) => change({ status: e.target.value, chosen: "" })} options={STATUSES} />
-        <Select
-          label="For"
-          value={filters.assigned_to}
-          onChange={(e) => change({ assigned_to: e.target.value, chosen: "" })}
-          options={[["", "Everybody"], ["nobody", "Nobody yet"], ...users.map(({ id, name }) => [id, name] as const)]}
-        />
+        {isAdmin && (
+          <Select
+            label="For"
+            value={filters.assigned_to}
+            onChange={(e) => change({ assigned_to: e.target.value, chosen: "" })}
+            options={[["", "Everybody"], ["nobody", "Nobody yet"], ...users.map(({ id, name }) => [id, name] as const)]}
+          />
+        )}
       </PageHeader>
       <Loaded from={followUps}>
         {(found) => {

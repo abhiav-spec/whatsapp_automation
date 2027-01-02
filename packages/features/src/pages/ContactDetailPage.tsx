@@ -1,5 +1,5 @@
 import { api, errorText } from "@whatsapp/api-client";
-import { BackLink, ConsentBadge, ConsentDialog, ConsentHistory, ContactForm, Loaded, useChange, useContact, type ConsentKind, type ContactDetails } from "@whatsapp/features";
+import { BackLink, ConsentBadge, ConsentDialog, ConsentHistory, ContactForm, Loaded, useChange, useContact, useIsAdmin, type ConsentKind, type ContactDetails } from "../index";
 import { Button, Card, Dialog, Facts, PageHeader, showDay, showPhone } from "@whatsapp/ui";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -9,6 +9,7 @@ const EXPLAINED = {
   none: "This customer gets no campaigns until you save how he or she agreed.",
   opted_out: "This customer gets no campaigns. Undo the STOP only if the customer agreed again.",
 };
+const STOP_FOR_STAFF = "This customer gets no campaigns. If the customer agreed again, ask an admin to undo the STOP.";
 
 export function ContactDetailPage() {
   const { id = "" } = useParams();
@@ -17,6 +18,7 @@ export function ContactDetailPage() {
 
 function Details({ contact }: { contact: ContactDetails }) {
   const [dialog, setDialog] = useState<ConsentKind | "erase" | null>(null);
+  const isAdmin = useIsAdmin();
   const navigate = useNavigate();
   const close = () => setDialog(null);
   const { consent_status: status } = contact;
@@ -40,22 +42,24 @@ function Details({ contact }: { contact: ContactDetails }) {
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <Card title="Offers" action={<ConsentBadge status={status} />}>
-            <p className="text-quiet">{EXPLAINED[status]}</p>
+            <p className="text-quiet">{!isAdmin && status === "opted_out" ? STOP_FOR_STAFF : EXPLAINED[status]}</p>
             {contact.last_interested_at && <Facts rows={[["Last asked about an offer", showDay(contact.last_interested_at)]]} />}
             {status === "opted_out" ? (
-              <Button onClick={() => setDialog("reverse-opt-out")}>Undo the STOP</Button>
+              isAdmin && <Button onClick={() => setDialog("reverse-opt-out")}>Undo the STOP</Button>
             ) : (
               <Button look={status === "none" ? "main" : "plain"} onClick={() => setDialog("consent")}>
                 {status === "none" ? "Save consent" : "Save consent again"}
               </Button>
             )}
           </Card>
-          <Card title="Erase personal data">
-            <p className="text-quiet">Deletes the name, number and messages for good. This cannot be undone.</p>
-            <Button look="danger" onClick={() => setDialog("erase")}>
-              Erase this customer
-            </Button>
-          </Card>
+          {isAdmin && (
+            <Card title="Erase personal data">
+              <p className="text-quiet">Deletes the name, number and messages for good. This cannot be undone.</p>
+              <Button look="danger" onClick={() => setDialog("erase")}>
+                Erase this customer
+              </Button>
+            </Card>
+          )}
         </div>
       </div>
       {dialog === "erase" ? (

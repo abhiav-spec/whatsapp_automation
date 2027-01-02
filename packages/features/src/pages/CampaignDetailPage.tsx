@@ -9,9 +9,10 @@ import {
   PAUSED_BECAUSE,
   useCampaign,
   useCampaignReport,
+  useIsAdmin,
   type Campaign,
   type CampaignAction,
-} from "@whatsapp/features";
+} from "../index";
 import { Button, Card, Facts, Numbers, PageHeader, buttonLook, showMoney, showNumber, showTime } from "@whatsapp/ui";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
@@ -28,6 +29,7 @@ const BUTTON_TEXT = { pause: "Pause", resume: "Go on", cancel: "Cancel campaign"
 export function CampaignDetailPage() {
   const { id = "" } = useParams();
   const [dialog, setDialog] = useState<CampaignAction | null>(null);
+  const isAdmin = useIsAdmin();
   return (
     <Loaded from={useCampaign(id)}>
       {(campaign) => {
@@ -44,7 +46,7 @@ export function CampaignDetailPage() {
                   Open report
                 </Link>
               )}
-              {BUTTONS[campaign.status]?.map((action) => (
+              {BUTTONS[campaign.status]?.filter((action) => isAdmin || action !== "approve").map((action) => (
                 <Button key={action} look={action === "cancel" ? "danger" : action === "pause" ? "plain" : "main"} onClick={() => setDialog(action)}>
                   {BUTTON_TEXT[action]}
                 </Button>
@@ -64,6 +66,7 @@ function Details({ campaign }: { campaign: Campaign }) {
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[5fr_3fr]">
       <Card title="Progress" action={<CampaignStatusBadge status={campaign.status} />}>
+        {campaign.status === "pending_approval" && <p className="rounded-lg bg-warn px-4 py-3 text-warn-ink">Nothing is sent until an admin approves this campaign.</p>}
         {campaign.pause_reason && (
           <p className="rounded-lg bg-warn px-4 py-3 text-warn-ink">{PAUSED_BECAUSE[campaign.pause_reason] ?? campaign.pause_reason}</p>
         )}

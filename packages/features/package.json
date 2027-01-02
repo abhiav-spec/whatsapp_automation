@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./portal": "./src/portal/index.ts",
+    "./testing": "./src/testing.tsx"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.1.2",

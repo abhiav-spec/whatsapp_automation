@@ -1,5 +1,5 @@
 import { api, errorText, query, type Schemas } from "@whatsapp/api-client";
-import { CONSENT_FILTER, ConsentBadge, CreateContactDialog, Loaded, SearchField, TextLink, useContacts, useFilters, useTags } from "@whatsapp/features";
+import { CONSENT_FILTER, ConsentBadge, CreateContactDialog, Loaded, SearchField, TextLink, useContacts, useFilters, useIsAdmin, useTags } from "../index";
 import { Button, Card, EmptyState, ErrorMessage, PageHeader, Pagination, Select, StatusBadge, Table, buttonLook, showDay, showPhone, type Column } from "@whatsapp/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -28,14 +28,17 @@ export function ContactsPage() {
   const contacts = useContacts(filters, page);
   const { data: tags = [] } = useTags();
   const [isAdding, setIsAdding] = useState(false);
+  const isAdmin = useIsAdmin();
   const navigate = useNavigate();
   const save = useMutation({ mutationFn: () => api.download(`/contacts/export${query(filters)}`, "customers.csv") });
   return (
     <>
       <PageHeader title="Customers" text="Campaigns go only to those who agreed.">
-        <Button busy={save.isPending} onClick={() => save.mutate()}>
-          Download CSV
-        </Button>
+        {isAdmin && (
+          <Button busy={save.isPending} onClick={() => save.mutate()}>
+            Download CSV
+          </Button>
+        )}
         <Link to="/customers/upload" className={buttonLook()}>
           Upload file
         </Link>

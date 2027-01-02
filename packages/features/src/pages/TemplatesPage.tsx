@@ -1,5 +1,5 @@
 import { api, errorText, query, type Page, type Schemas } from "@whatsapp/api-client";
-import { Loaded, SearchField, languageName, useChange, useFilters, type Template } from "@whatsapp/features";
+import { Loaded, SearchField, languageName, useChange, useFilters, useIsAdmin, type Template } from "../index";
 import { Button, Card, EmptyState, ErrorMessage, PageHeader, Pagination, Select, StatusBadge, Table, showTime, type Column } from "@whatsapp/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
@@ -28,13 +28,16 @@ export function TemplatesPage() {
     queryFn: () => api.get<Page<Template>>(`/templates${query({ ...filters, page })}`),
     placeholderData: keepPreviousData,
   });
+  const isAdmin = useIsAdmin();
   const sync = useChange(() => api.post<Schemas["SyncTemplatesDto"]>("/templates/sync"));
   return (
     <>
-      <PageHeader title="Templates" text="Message texts that Meta approved. You write new ones in WhatsApp Manager.">
-        <Button look="main" busy={sync.isPending} onClick={() => sync.mutate()}>
-          Copy from Meta now
-        </Button>
+      <PageHeader title="Templates" text={isAdmin ? "Message texts that Meta approved. You write new ones in WhatsApp Manager." : "Message texts that Meta approved. Ask an admin if you need a new one."}>
+        {isAdmin && (
+          <Button look="main" busy={sync.isPending} onClick={() => sync.mutate()}>
+            Copy from Meta now
+          </Button>
+        )}
       </PageHeader>
       {sync.error && <ErrorMessage>{errorText(sync.error)}</ErrorMessage>}
       {sync.data && (
@@ -65,7 +68,7 @@ export function TemplatesPage() {
               <p className="text-quiet">Copied from Meta on {showTime(found.items[0]?.synced_at ?? null)}. This also happens by itself once a day.</p>
             </>
           ) : (
-            <EmptyState title={filters.search ? "No template fits. Try another search." : "There are no templates here. Copy them from Meta."} />
+            <EmptyState title={filters.search ? "No template fits. Try another search." : isAdmin ? "There are no templates here. Copy them from Meta." : "There are no templates yet. Ask an admin to copy them from Meta."} />
           )
         }
       </Loaded>

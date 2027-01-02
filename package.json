@@ -12,9 +12,10 @@
   ],
   "scripts": {
     "dev:admin": "npm run dev --workspace @whatsapp/admin-portal",
+    "dev:staff": "npm run dev --workspace @whatsapp/staff-portal",
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p apps/admin-portal"
+    "typecheck": "tsc --noEmit -p apps/admin-portal && tsc --noEmit -p apps/staff-portal"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

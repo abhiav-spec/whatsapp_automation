@@ -1,5 +1,5 @@
 import { saveFile } from "@whatsapp/api-client";
-import { BackLink, FileUpload, ImportSummary, useFilters } from "@whatsapp/features";
+import { BackLink, FileUpload, ImportSummary, useFilters } from "../index";
 import { Button, Card, Facts, PageHeader } from "@whatsapp/ui";
 
 const EXAMPLE = `name,phone,consent,consent source,consent date,tags

@@ -1,4 +1,4 @@
-import { BackLink, CampaignForm } from "@whatsapp/features";
+import { BackLink, CampaignForm } from "../index";
 import { PageHeader } from "@whatsapp/ui";
 import { useNavigate } from "react-router";
 

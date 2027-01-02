@@ -73,7 +73,7 @@ export function CampaignForm({ draft, onCreated }: Props) {
             label="Template"
             required
             value={form.template_id}
-            hint={choices.length ? "Only templates that Meta approved." : "There is no template that can be used. Copy them from Meta on the Templates page."}
+            hint={choices.length ? "Only templates that Meta approved." : "There is no template that can be used. An admin can copy them from Meta on the Templates page."}
             onChange={(e) => change({ template_id: e.target.value, variables: {} })}
             options={[["", "Please choose"], ...(isGone ? [[form.template_id, `${draft?.template_name} (cannot be used now)`] as const] : []), ...choices]}
           />

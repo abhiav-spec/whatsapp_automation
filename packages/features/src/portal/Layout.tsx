@@ -1,14 +1,15 @@
 // Menu and header.
 import { errorText } from "@whatsapp/api-client";
-import { useDashboard, useLogout, useSession } from "@whatsapp/features";
+import { useLogout, useSession } from "../auth/useCurrentUser";
+import { useDashboard } from "../reports/useDashboard";
 import { ErrorMessage, Logo } from "@whatsapp/ui";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { MENU } from "./menu";
+import type { MenuItem } from "./menu";
 
 const itemLook = "flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium text-on-deep hover:bg-deep-2 hover:text-white";
 
-export function Layout() {
+export function Layout({ menu }: { menu: MenuItem[] }) {
   const { data: session } = useSession();
   const { data: numbers } = useDashboard();
   const logout = useLogout();
@@ -27,7 +28,7 @@ export function Layout() {
           </button>
         </div>
         <nav aria-label="Main menu" className={`${hidden} flex-col gap-1`}>
-          {MENU.map(({ text, path, icon, count }) => {
+          {menu.map(({ text, path, icon, count }) => {
             const waiting = (numbers && count?.(numbers)) || 0;
             return (
               <NavLink key={path} to={path} end={path === "/"} className={({ isActive }) => `${itemLook} ${isActive ? "bg-deep-2 font-semibold text-white" : ""}`}>

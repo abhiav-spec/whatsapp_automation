@@ -4,7 +4,10 @@ import { useFilters } from "@whatsapp/features";
 import { act, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { backend, count, error, heading, none, open, page, sent, session } from "./testing";
+import { backend, count, error, heading, none, open, page, sent, session, testPortal } from "@whatsapp/features/testing";
+import { routes } from "./app/router";
+
+testPortal("admin", routes);
 
 const TIME = "2027-01-01T04:30:00Z"; // 10:00 in India
 const body = (call: string) => sent.findLast((one) => one.call === call)?.body;
