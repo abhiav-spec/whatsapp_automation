@@ -1,5 +1,5 @@
 import { errorText, type Schemas } from "@whatsapp/api-client";
-import { CampaignStatusBadge, ReportTotals, TextLink, useDashboard } from "@whatsapp/features";
+import { CampaignStatusBadge, ReportTotals, TextLink, useDashboard, useIsAdmin } from "../index";
 import { Card, EmptyState, ErrorMessage, Loading, Numbers, PageHeader, Select, Table, buttonLook, showNumber, type Column } from "@whatsapp/ui";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -24,9 +24,10 @@ const COLUMNS: Column<Recent>[] = [
 export function DashboardPage() {
   const [days, setDays] = useState(30);
   const { data, error } = useDashboard(days);
+  const isAdmin = useIsAdmin();
   return (
     <>
-      <PageHeader title="Dashboard" text="All campaigns of all staff.">
+      <PageHeader title="Dashboard" text={isAdmin ? "All campaigns of all staff." : "Your campaigns and follow-ups."}>
         <Select label="Period" options={PERIODS} value={days} onChange={(e) => setDays(Number(e.target.value))} />
         <Link to="/campaigns/new" className={buttonLook("main")}>
           New campaign
@@ -40,6 +41,7 @@ export function DashboardPage() {
 
 function Overview({ data }: { data: Schemas["DashboardDto"] }) {
   const { customers } = data;
+  const isAdmin = useIsAdmin();
   const groups = [
     ["All customers", customers.total],
     ["Agreed to offers", customers.with_consent],
@@ -50,7 +52,14 @@ function Overview({ data }: { data: Schemas["DashboardDto"] }) {
     <>
       {data.sending_paused && (
         <ErrorMessage>
-          <strong>All sending is stopped.</strong> Look at the <Link to="/alerts" className="underline">alerts</Link> to see why.
+          <strong>All sending is stopped.</strong>{" "}
+          {isAdmin ? (
+            <>
+              Look at the <Link to="/alerts" className="underline">alerts</Link> to see why.
+            </>
+          ) : (
+            "Your messages wait and nothing is lost. An admin must start it again."
+          )}
         </ErrorMessage>
       )}
       <div className="grid items-start gap-6 xl:grid-cols-[5fr_3fr]">
@@ -65,7 +74,7 @@ function Overview({ data }: { data: Schemas["DashboardDto"] }) {
       </Card>
       <Card title="Newest campaigns" action={<TextLink to="/campaigns">See all</TextLink>}>
         {data.recent_campaigns.length ? (
-          <Table label="Newest campaigns" columns={COLUMNS} rows={data.recent_campaigns} rowKey={(row) => row.id} />
+          <Table label="Newest campaigns" columns={isAdmin ? COLUMNS : COLUMNS.filter(({ title }) => title !== "Created by")} rows={data.recent_campaigns} rowKey={(row) => row.id} />
         ) : (
           <EmptyState title="There is no campaign yet." />
         )}
@@ -75,8 +84,12 @@ function Overview({ data }: { data: Schemas["DashboardDto"] }) {
 }
 
 function NeedsAttention({ data }: { data: Schemas["DashboardDto"] }) {
+  const isAdmin = useIsAdmin();
+  const approvals = isAdmin
+    ? { one: "Campaign to approve", many: "Campaigns to approve", text: "Staff wait for your answer", to: "/approvals" }
+    : { one: "Campaign waits", many: "Campaigns wait", text: "An admin must approve first", to: "/campaigns?status=pending_approval" };
   const work = [
-    { count: data.campaigns.pending_approval ?? 0, one: "Campaign to approve", many: "Campaigns to approve", text: "Staff wait for your answer", to: "/approvals" },
+    { count: data.campaigns.pending_approval ?? 0, ...approvals },
     { count: data.open_follow_ups, one: "Open follow-up", many: "Open follow-ups", text: "Customers who need a call", to: "/follow-ups" },
     { count: data.open_alerts ?? 0, one: "Open alert", many: "Open alerts", text: "Problems to look at", to: "/alerts" },
   ].filter(({ count }) => count > 0);

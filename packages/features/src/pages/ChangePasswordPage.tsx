@@ -1,4 +1,4 @@
-import { AuthLayout, ChangePasswordForm, useSession, useStartSession } from "@whatsapp/features";
+import { AuthLayout, ChangePasswordForm, useSession, useStartSession } from "../index";
 import { Link, useNavigate } from "react-router";
 
 export function ChangePasswordPage() {

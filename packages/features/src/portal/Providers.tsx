@@ -1,10 +1,10 @@
 // Login and data loading.
-import { ApiError, setUpApi } from "@whatsapp/api-client";
+import { ApiError, setUpApi, type Portal } from "@whatsapp/api-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { RouterProvider, type createBrowserRouter } from "react-router";
 
-function createQueries(): QueryClient {
+function createQueries(portal: Portal): QueryClient {
   const queries = new QueryClient({
     defaultOptions: {
       queries: {
@@ -14,12 +14,14 @@ function createQueries(): QueryClient {
       },
     },
   });
-  setUpApi({ portal: "admin", onLoggedOut: () => queries.setQueryData(["session"], null) });
+  setUpApi({ portal, onLoggedOut: () => queries.setQueryData(["session"], null) });
   return queries;
 }
 
-export function Providers({ router }: { router: ReturnType<typeof createBrowserRouter> }) {
-  const [queries] = useState(createQueries);
+type Props = { portal: Portal; router: ReturnType<typeof createBrowserRouter> };
+
+export function Providers({ portal, router }: Props) {
+  const [queries] = useState(() => createQueries(portal));
   return (
     <QueryClientProvider client={queries}>
       <RouterProvider router={router} />

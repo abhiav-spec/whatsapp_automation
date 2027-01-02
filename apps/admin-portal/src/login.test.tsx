@@ -2,7 +2,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, it } from "vitest";
-import { NOT_LOGGED_IN, backend, count, dashboard, error, heading, none, open, sent, session } from "./testing";
+import { NOT_LOGGED_IN, backend, count, dashboard, error, heading, none, open, sent, session, testPortal } from "@whatsapp/features/testing";
+import { routes } from "./app/router";
+
+testPortal("admin", routes);
 
 async function logIn(user: UserEvent) {
   await user.type(await screen.findByLabelText("Email"), " asha@example.com ");

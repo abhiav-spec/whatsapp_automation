@@ -1,2 +1,0 @@
-// Createcampaignpage.
-export {};

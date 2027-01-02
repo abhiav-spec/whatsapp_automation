@@ -1,5 +1,5 @@
 import { api, errorText } from "@whatsapp/api-client";
-import { BackLink, CampaignStatusBadge, FailureReasons, Loaded, ReportTotals, useCampaignReport } from "@whatsapp/features";
+import { BackLink, CampaignStatusBadge, FailureReasons, Loaded, ReportTotals, useCampaignReport } from "../index";
 import { Button, Card, ErrorMessage, Facts, Numbers, PageHeader, showDay, showMoney, showNumber } from "@whatsapp/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useParams } from "react-router";

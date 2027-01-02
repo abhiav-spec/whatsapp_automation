@@ -1,11 +1,10 @@
 // A pretend backend for the tests of the whole portal.
-import type { Schemas, Session } from "@whatsapp/api-client";
+import type { Portal, Schemas, Session } from "@whatsapp/api-client";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter } from "react-router";
+import { createMemoryRouter, type RouteObject } from "react-router";
 import { beforeEach, vi } from "vitest";
-import { Providers } from "./app/providers";
-import { routes } from "./app/router";
+import { Providers } from "./portal/Providers";
 
 export type Answer = { status?: number; body?: unknown };
 export const session: Session = {
@@ -49,10 +48,19 @@ beforeEach(() => {
   });
 });
 
+let portal: Portal;
+let routes: RouteObject[];
+/** Call it once at the top of a test file. */
+export function testPortal(name: Portal, its: RouteObject[]) {
+  portal = name;
+  routes = its;
+}
+
 export function open(path = "/") {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<Providers router={router} />);
+  const { unmount } = render(<Providers portal={portal} router={router} />);
   return {
+    unmount,
     user: userEvent.setup(),
     at: () => router.state.location.pathname + router.state.location.search,
   };

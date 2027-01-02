@@ -17,6 +17,9 @@ const sessionQuery = queryOptions({
 
 export const useSession = () => useQuery(sessionQuery);
 
+/** Hides what staff cannot do. The backend refuses it in any case. */
+export const useIsAdmin = () => useSession().data?.user.role === "admin";
+
 /** Keep a finished login. Nothing of an earlier user may stay in memory. */
 export function useStartSession() {
   const queries = useQueryClient();

@@ -1,2 +1,0 @@
-// Contactdetailpage.
-export {};

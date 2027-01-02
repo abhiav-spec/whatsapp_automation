@@ -29,8 +29,8 @@ To start it, see [local setup](../guides/local-setup.md#start-the-admin-portal).
 | --- | --- |
 | `packages/ui` | Colors, buttons, fields and tables. They know nothing about WhatsApp |
 | `packages/api-client` | Calls the backend. The types in `generated` are made from the backend, never by hand |
-| `packages/features` | Screens that the staff portal uses too, such as the login form |
-| `apps/admin-portal` | Addresses, menu and the pages of admins |
+| `packages/features` | Everything that both portals use: login, menu, and pages such as Customers and Campaigns |
+| `apps/admin-portal` | The pages that only admins have, their menu and addresses |
 
 After an API changed, run `bash scripts/generate-api-client.sh`. The build then shows every place that no longer fits.
 
@@ -82,4 +82,4 @@ The numbers come from `GET /dashboard` and are loaded again every minute. The nu
 
 ## Tests
 
-`npm test` runs them. The tests of `client.ts` cover errors, the CSRF token and the refresh. `login.test.tsx` and `pages.test.tsx` open the whole portal with a pretend backend and use it like a person. Its answers are in `testing.tsx`.
+`npm test` runs them. The tests of `client.ts` cover errors, the CSRF token and the refresh. `login.test.tsx` and `pages.test.tsx` open the whole portal with a pretend backend and use it like a person. Its answers are in `packages/features/src/testing.tsx`.

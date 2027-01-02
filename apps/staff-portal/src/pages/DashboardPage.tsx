@@ -1,2 +1,0 @@
-// Dashboardpage.
-export {};

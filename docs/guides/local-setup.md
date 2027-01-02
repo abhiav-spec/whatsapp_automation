@@ -50,9 +50,17 @@ npm run dev:admin
 
 Open http://localhost:5173 and log in with the account from `create-admin`. Use exactly this address, because the API refuses logins from `127.0.0.1` or another port. If you already set up the authenticator app, the portal asks only for its code.
 
-What is ready is listed in [the Admin portal document](../architecture/admin-portal.md).
+## Start the Staff portal
 
-## Create a staff account
+In one more terminal, in the main project folder:
+
+```bash
+npm run dev:staff
+```
+
+Open http://localhost:5174. First create a staff account in the Admin portal, on the page Staff. An admin account does not work here. Both portals can be open at the same time.
+
+## Create a staff account without the portal
 
 1. Log in as the admin. Copy the `csrf_token` from the answer of `POST /auth/refresh` or `GET /auth/me`.
 2. Open `POST /users`. Enter `admin` in `x-portal`, the token in `x-csrf-token`, and a name and email in the body.

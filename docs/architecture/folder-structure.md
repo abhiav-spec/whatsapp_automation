@@ -784,39 +784,23 @@ whatsapp-marketing/
 │   │   │   └── logo.svg
 │   │   ├── src/
 │   │   │   ├── app/
-│   │   │   │   ├── layout.tsx                                  # Menu and header
 │   │   │   │   ├── menu.tsx                                    # Pages in the menu
-│   │   │   │   ├── providers.tsx                               # Login and data loading
 │   │   │   │   └── router.tsx                                  # Page addresses
 │   │   │   ├── pages/
 │   │   │   │   ├── AlertsPage.tsx
 │   │   │   │   ├── ApprovalsPage.tsx
 │   │   │   │   ├── AutoRepliesPage.tsx
-│   │   │   │   ├── CampaignDetailPage.tsx
-│   │   │   │   ├── CampaignReportPage.tsx
-│   │   │   │   ├── CampaignsPage.tsx
-│   │   │   │   ├── ChangePasswordPage.tsx
-│   │   │   │   ├── ContactDetailPage.tsx
-│   │   │   │   ├── ContactsPage.tsx
-│   │   │   │   ├── CreateCampaignPage.tsx
-│   │   │   │   ├── DashboardPage.tsx
 │   │   │   │   ├── EnterCodePage.tsx                           # 6-digit code or recovery code
-│   │   │   │   ├── ErrorPage.tsx                               # After a fault, load again
-│   │   │   │   ├── FollowUpsPage.tsx
-│   │   │   │   ├── ImportContactsPage.tsx
 │   │   │   │   ├── LoginPage.tsx
-│   │   │   │   ├── NotFoundPage.tsx
 │   │   │   │   ├── RecoveryCodes.tsx                           # Shown once
 │   │   │   │   ├── SetUpCodePage.tsx                           # QR code at the first login
 │   │   │   │   ├── StaffActivityPage.tsx
 │   │   │   │   ├── StaffPage.tsx                               # Create and disable accounts
-│   │   │   │   ├── TemplatesPage.tsx
 │   │   │   │   └── WhatsappSettingsPage.tsx
 │   │   │   ├── index.css
 │   │   │   ├── login.test.tsx
 │   │   │   ├── main.tsx                                        # Starts the portal
-│   │   │   ├── pages.test.tsx
-│   │   │   └── testing.tsx                                     # Pretend backend for the tests
+│   │   │   └── pages.test.tsx
 │   │   ├── index.html
 │   │   ├── package.json
 │   │   ├── tsconfig.json
@@ -825,33 +809,18 @@ whatsapp-marketing/
 │       ├── public/
 │       │   └── logo.svg
 │       ├── src/
-│       │   ├── main.tsx                                        # Starts the portal
 │       │   ├── app/
-│       │   │   ├── router.tsx                                  # Page addresses
-│       │   │   ├── providers.tsx                               # Login and data loading
-│       │   │   └── layout.tsx                                  # Menu and header
+│       │   │   ├── menu.tsx                                    # Pages in the menu
+│       │   │   └── router.tsx                                  # Page addresses
 │       │   ├── pages/
-│       │   │   ├── LoginPage.tsx
-│       │   │   ├── ChangePasswordPage.tsx                      # Required at first login
-│       │   │   ├── DashboardPage.tsx
-│       │   │   ├── ContactsPage.tsx
-│       │   │   ├── ContactDetailPage.tsx
-│       │   │   ├── ImportContactsPage.tsx
-│       │   │   ├── TemplatesPage.tsx
-│       │   │   ├── CampaignsPage.tsx
-│       │   │   ├── CreateCampaignPage.tsx
-│       │   │   ├── CampaignDetailPage.tsx
-│       │   │   ├── CampaignReportPage.tsx
-│       │   │   └── FollowUpsPage.tsx
-│       │   ├── config/
-│       │   │   └── env.ts
-│       │   └── index.css
-│       ├── tests/
+│       │   │   └── LoginPage.tsx
+│       │   ├── index.css
+│       │   ├── main.tsx                                        # Starts the portal
+│       │   └── staff.test.tsx                                  # What is different for staff
 │       ├── index.html
-│       ├── vite.config.ts
-│       ├── tsconfig.json
 │       ├── package.json
-│       └── .env.example
+│       ├── tsconfig.json
+│       └── vite.config.ts
 ├── packages/                                                   # Code shared by both portals
 │   ├── ui/                                                     # Buttons, tables and forms
 │   │   ├── src/
@@ -918,6 +887,27 @@ whatsapp-marketing/
 │       │   │   ├── FileUpload.tsx
 │       │   │   ├── ImportSummary.tsx
 │       │   │   └── useImportContacts.ts
+│       │   ├── pages/
+│       │   │   ├── CampaignDetailPage.tsx
+│       │   │   ├── CampaignReportPage.tsx
+│       │   │   ├── CampaignsPage.tsx
+│       │   │   ├── ChangePasswordPage.tsx                      # Required at first login
+│       │   │   ├── ContactDetailPage.tsx
+│       │   │   ├── ContactsPage.tsx
+│       │   │   ├── CreateCampaignPage.tsx
+│       │   │   ├── DashboardPage.tsx
+│       │   │   ├── ErrorPage.tsx                               # After a fault, load again
+│       │   │   ├── FollowUpsPage.tsx
+│       │   │   ├── ImportContactsPage.tsx
+│       │   │   ├── NotFoundPage.tsx
+│       │   │   └── TemplatesPage.tsx
+│       │   ├── portal/                                         # What a portal is made of
+│       │   │   ├── Layout.tsx                                  # Menu and header
+│       │   │   ├── Providers.tsx                               # Login and data loading
+│       │   │   ├── createRoutes.tsx                            # Page addresses of both portals
+│       │   │   ├── index.ts
+│       │   │   ├── menu.tsx                                    # Pages in the menu
+│       │   │   └── startPortal.tsx                             # Shows the portal in the browser
 │       │   ├── reports/
 │       │   │   ├── FailureReasons.tsx
 │       │   │   ├── ReportTotals.tsx
@@ -930,7 +920,8 @@ whatsapp-marketing/
 │       │   │   └── useFilters.ts                               # Filters in the address
 │       │   ├── users/
 │       │   │   └── useUsers.ts
-│       │   └── index.ts
+│       │   ├── index.ts
+│       │   └── testing.tsx                                     # Pretend backend for the tests
 │       └── package.json
 ├── infrastructure/                                             # Server files
 │   ├── caddy/
@@ -959,14 +950,24 @@ whatsapp-marketing/
 │   │   ├── prd.md
 │   │   └── app-flow.md
 │   ├── architecture/
-│   │   ├── trd.md
-│   │   ├── admin-portal.md
+│   │   ├── admin-portal.md                                     # The website for admins
+│   │   ├── alerts.md                                           # Problems for admins
 │   │   ├── auth.md                                             # How the login works
-│   │   ├── users.md                                            # How staff accounts work
-│   │   ├── contacts.md                                         # How customers and tags work
+│   │   ├── auto-replies.md                                     # Automatic replies
+│   │   ├── campaigns.md                                        # How campaigns work
 │   │   ├── consent.md                                          # How permission and STOP work
+│   │   ├── contacts.md                                         # How customers and tags work
+│   │   ├── folder-structure.md                                 # This document
+│   │   ├── follow-ups.md                                       # Tasks for staff
 │   │   ├── imports.md                                          # How Excel and CSV uploads work
-│   │   └── folder-structure.md                                 # This document
+│   │   ├── messages.md                                         # How sending works
+│   │   ├── reports.md                                          # Results
+│   │   ├── staff-portal.md                                     # The website for staff
+│   │   ├── templates.md                                        # Message templates
+│   │   ├── trd.md
+│   │   ├── users.md                                            # How staff accounts work
+│   │   ├── webhooks.md                                         # News from Meta
+│   │   └── whatsapp-account.md                                 # Connection to Meta
 │   ├── database/
 │   │   ├── erd.md
 │   │   └── schema.sql
@@ -1002,6 +1003,7 @@ whatsapp-marketing/
 ├── package.json                                                # Frontend workspaces
 ├── package-lock.json
 ├── tsconfig.base.json
+├── vite.portal.ts                                              # Settings of both portals
 ├── vitest.config.ts                                            # Portal tests
 ├── vitest.setup.ts
 ├── Makefile                                                    # Short commands
