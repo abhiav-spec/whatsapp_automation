@@ -28,8 +28,8 @@ export function LoginForm({ buttonText, onDone }: Props) {
   return (
     <form noValidate onSubmit={handleSubmit((input) => login.mutate(input))} className="flex flex-col gap-6">
       {login.error && <ErrorMessage>{errorText(login.error)}</ErrorMessage>}
-      <Input label="Email" type="email" autoComplete="username" autoFocus error={formState.errors.email?.message} {...register("email")} />
-      <Input label="Password" type="password" autoComplete="current-password" error={formState.errors.password?.message} {...register("password")} />
+      <Input className="min-h-12 text-base" label="Email" type="email" autoComplete="username" autoFocus error={formState.errors.email?.message} {...register("email")} />
+      <Input className="min-h-12 text-base" label="Password" type="password" autoComplete="current-password" error={formState.errors.password?.message} {...register("password")} />
       <Button type="submit" look="main" busy={login.isPending} className="min-h-12 text-base">
         {buttonText}
       </Button>

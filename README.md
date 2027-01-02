@@ -2,7 +2,7 @@
 
 Sends approved marketing messages to customers who gave consent, replies to them automatically, and reports the results.
 
-**Status:** the database, login, staff accounts, customers, tags, consent, file uploads, the connection to WhatsApp, message templates, campaigns, sending, delivery statuses, STOP, automatic replies, follow-ups, reports and alerts work in the backend. The Admin portal has its login and dashboard; its other pages are next. Files that are not ready hold a one-line description and no code yet. To run it, see [docs/guides/local-setup.md](docs/guides/local-setup.md).
+**Status:** the database, login, staff accounts, customers, tags, consent, file uploads, the connection to WhatsApp, message templates, campaigns, sending, delivery statuses, STOP, automatic replies, follow-ups, reports and alerts work in the backend. The Admin portal is complete. The Staff portal is next. Files that are not ready hold a one-line description and no code yet. To run it, see [docs/guides/local-setup.md](docs/guides/local-setup.md).
 
 | Folder | Contents |
 | --- | --- |

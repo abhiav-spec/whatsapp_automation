@@ -783,42 +783,44 @@ whatsapp-marketing/
 │   │   ├── public/
 │   │   │   └── logo.svg
 │   │   ├── src/
-│   │   │   ├── main.tsx                                        # Starts the portal
 │   │   │   ├── app/
-│   │   │   │   ├── router.tsx                                  # Page addresses
-│   │   │   │   ├── providers.tsx                               # Login and data loading
+│   │   │   │   ├── layout.tsx                                  # Menu and header
 │   │   │   │   ├── menu.tsx                                    # Pages in the menu
-│   │   │   │   └── layout.tsx                                  # Menu and header
+│   │   │   │   ├── providers.tsx                               # Login and data loading
+│   │   │   │   └── router.tsx                                  # Page addresses
 │   │   │   ├── pages/
-│   │   │   │   ├── LoginPage.tsx
-│   │   │   │   ├── EnterCodePage.tsx                           # 6-digit code or recovery code
-│   │   │   │   ├── SetUpCodePage.tsx                           # QR code at the first login
-│   │   │   │   ├── RecoveryCodes.tsx                           # Shown once
-│   │   │   │   ├── ChangePasswordPage.tsx                      # Required at first login
-│   │   │   │   ├── DashboardPage.tsx
-│   │   │   │   ├── ContactsPage.tsx
-│   │   │   │   ├── ContactDetailPage.tsx
-│   │   │   │   ├── ImportContactsPage.tsx
-│   │   │   │   ├── TemplatesPage.tsx
-│   │   │   │   ├── CampaignsPage.tsx
-│   │   │   │   ├── CreateCampaignPage.tsx
+│   │   │   │   ├── AlertsPage.tsx
+│   │   │   │   ├── ApprovalsPage.tsx
+│   │   │   │   ├── AutoRepliesPage.tsx
 │   │   │   │   ├── CampaignDetailPage.tsx
 │   │   │   │   ├── CampaignReportPage.tsx
+│   │   │   │   ├── CampaignsPage.tsx
+│   │   │   │   ├── ChangePasswordPage.tsx
+│   │   │   │   ├── ContactDetailPage.tsx
+│   │   │   │   ├── ContactsPage.tsx
+│   │   │   │   ├── CreateCampaignPage.tsx
+│   │   │   │   ├── DashboardPage.tsx
+│   │   │   │   ├── EnterCodePage.tsx                           # 6-digit code or recovery code
+│   │   │   │   ├── ErrorPage.tsx                               # After a fault, load again
 │   │   │   │   ├── FollowUpsPage.tsx
-│   │   │   │   ├── StaffPage.tsx                               # Create and disable accounts
-│   │   │   │   ├── StaffActivityPage.tsx
-│   │   │   │   ├── ApprovalsPage.tsx                           # Used when approval is on
-│   │   │   │   ├── AutoRepliesPage.tsx                         # Edit keywords and replies
-│   │   │   │   ├── AlertsPage.tsx
-│   │   │   │   ├── WhatsappSettingsPage.tsx
+│   │   │   │   ├── ImportContactsPage.tsx
+│   │   │   │   ├── LoginPage.tsx
 │   │   │   │   ├── NotFoundPage.tsx
-│   │   │   │   └── NotBuiltPage.tsx                            # Until every page is ready
-│   │   │   ├── portal.test.tsx                                 # The whole portal with a pretend backend
-│   │   │   └── index.css
+│   │   │   │   ├── RecoveryCodes.tsx                           # Shown once
+│   │   │   │   ├── SetUpCodePage.tsx                           # QR code at the first login
+│   │   │   │   ├── StaffActivityPage.tsx
+│   │   │   │   ├── StaffPage.tsx                               # Create and disable accounts
+│   │   │   │   ├── TemplatesPage.tsx
+│   │   │   │   └── WhatsappSettingsPage.tsx
+│   │   │   ├── index.css
+│   │   │   ├── login.test.tsx
+│   │   │   ├── main.tsx                                        # Starts the portal
+│   │   │   ├── pages.test.tsx
+│   │   │   └── testing.tsx                                     # Pretend backend for the tests
 │   │   ├── index.html
-│   │   ├── vite.config.ts
+│   │   ├── package.json
 │   │   ├── tsconfig.json
-│   │   └── package.json
+│   │   └── vite.config.ts
 │   └── staff-portal/                                           # React portal for staff
 │       ├── public/
 │       │   └── logo.svg
@@ -856,17 +858,22 @@ whatsapp-marketing/
 │   │   │   ├── components/
 │   │   │   │   ├── Button.tsx
 │   │   │   │   ├── Card.tsx
+│   │   │   │   ├── Choice.tsx                                  # Radio button or box to tick
+│   │   │   │   ├── Dialog.tsx                                  # Window with a question or form
+│   │   │   │   ├── EmptyState.tsx
+│   │   │   │   ├── ErrorMessage.tsx
+│   │   │   │   ├── Facts.tsx                                   # Names with values, big numbers
+│   │   │   │   ├── Field.tsx                                   # Label, hint and error of a field
 │   │   │   │   ├── Input.tsx
 │   │   │   │   ├── Loading.tsx
 │   │   │   │   ├── Logo.tsx
 │   │   │   │   ├── PageHeader.tsx
-│   │   │   │   ├── Select.tsx
-│   │   │   │   ├── Dialog.tsx
-│   │   │   │   ├── Table.tsx
 │   │   │   │   ├── Pagination.tsx
+│   │   │   │   ├── Select.tsx
 │   │   │   │   ├── StatusBadge.tsx
-│   │   │   │   ├── EmptyState.tsx
-│   │   │   │   └── ErrorMessage.tsx
+│   │   │   │   ├── Table.tsx
+│   │   │   │   └── TextArea.tsx
+│   │   │   ├── format.ts                                       # Numbers, money, dates, phone numbers
 │   │   │   ├── index.ts
 │   │   │   └── theme.css                                       # Colors and fonts
 │   │   └── package.json
@@ -874,49 +881,55 @@ whatsapp-marketing/
 │   │   ├── src/
 │   │   │   ├── generated/
 │   │   │   │   └── schema.d.ts                                 # Made by scripts/generate-api-client.sh
-│   │   │   ├── client.ts                                       # Cookies, CSRF and errors
 │   │   │   ├── client.test.ts
+│   │   │   ├── client.ts                                       # Cookies, CSRF, errors, files
 │   │   │   └── index.ts
 │   │   └── package.json
 │   └── features/                                               # Screens used by both portals
 │       ├── src/
 │       │   ├── auth/
 │       │   │   ├── AuthLayout.tsx                              # Look of all login pages
+│       │   │   ├── ChangePasswordForm.tsx
 │       │   │   ├── CodeInput.tsx
 │       │   │   ├── LoginForm.tsx
-│       │   │   ├── ChangePasswordForm.tsx
-│       │   │   ├── useCurrentUser.ts
-│       │   │   └── ProtectedRoute.tsx
+│       │   │   ├── ProtectedRoute.tsx
+│       │   │   └── useCurrentUser.ts
+│       │   ├── campaigns/
+│       │   │   ├── AudiencePicker.tsx
+│       │   │   ├── CampaignDialogs.tsx                         # Confirm, test, pause, cancel, approve
+│       │   │   ├── CampaignForm.tsx                            # Write and send a draft
+│       │   │   ├── CampaignStatusBadge.tsx
+│       │   │   ├── MessagePreview.tsx
+│       │   │   ├── VariableFields.tsx                          # Fill the gaps of a template
+│       │   │   ├── campaignTexts.ts                            # Reasons in simple words
+│       │   │   └── useCampaigns.ts
 │       │   ├── contacts/
-│       │   │   ├── ContactTable.tsx
-│       │   │   ├── ContactForm.tsx
 │       │   │   ├── ConsentBadge.tsx
-│       │   │   ├── OptOutDialog.tsx
+│       │   │   ├── ConsentDialog.tsx
+│       │   │   ├── ConsentHistory.tsx
+│       │   │   ├── ContactForm.tsx
+│       │   │   ├── TagPicker.tsx
 │       │   │   └── useContacts.ts
+│       │   ├── follow-ups/
+│       │   │   ├── FollowUpDetails.tsx
+│       │   │   ├── FollowUpList.tsx
+│       │   │   └── useFollowUps.ts
 │       │   ├── imports/
 │       │   │   ├── FileUpload.tsx
 │       │   │   ├── ImportSummary.tsx
-│       │   │   ├── RejectedRows.tsx
 │       │   │   └── useImportContacts.ts
-│       │   ├── campaigns/
-│       │   │   ├── CampaignForm.tsx
-│       │   │   ├── TemplatePicker.tsx
-│       │   │   ├── AudiencePicker.tsx
-│       │   │   ├── MessagePreview.tsx
-│       │   │   ├── CostEstimate.tsx
-│       │   │   ├── ConfirmDialog.tsx
-│       │   │   ├── CampaignProgress.tsx
-│       │   │   ├── CampaignStatusBadge.tsx
-│       │   │   └── useCampaigns.ts
 │       │   ├── reports/
-│       │   │   ├── ReportTotals.tsx
 │       │   │   ├── FailureReasons.tsx
-│       │   │   ├── useCampaignReport.ts
+│       │   │   ├── ReportTotals.tsx
 │       │   │   └── useDashboard.ts
-│       │   ├── follow-ups/
-│       │   │   ├── FollowUpList.tsx
-│       │   │   ├── CloseFollowUpDialog.tsx
-│       │   │   └── useFollowUps.ts
+│       │   ├── shared/                                         # Used by many screens
+│       │   │   ├── Loaded.tsx                                  # Loading, error or data
+│       │   │   ├── SearchField.tsx
+│       │   │   ├── links.tsx
+│       │   │   ├── useChange.ts                                # Send a change, then load again
+│       │   │   └── useFilters.ts                               # Filters in the address
+│       │   ├── users/
+│       │   │   └── useUsers.ts
 │       │   └── index.ts
 │       └── package.json
 ├── infrastructure/                                             # Server files

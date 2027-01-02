@@ -1,2 +1,0 @@
-// Confirmdialog.
-export {};

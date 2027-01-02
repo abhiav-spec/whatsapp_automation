@@ -13,6 +13,8 @@ const STATUSES: Record<Status, readonly [text: string, tone: Tone]> = {
   cancelled: ["Cancelled", "calm"],
 };
 
+export const CAMPAIGN_STATUS_FILTER = [["", "All"], ...Object.entries(STATUSES).map(([value, [text]]) => [value, text] as const)] as const;
+
 export function CampaignStatusBadge({ status }: { status: Status }) {
   const [text, tone] = STATUSES[status];
   return <StatusBadge tone={tone}>{text}</StatusBadge>;

@@ -2,14 +2,24 @@
 
 The website for admins. It only shows and sends data: every rule is checked again by the backend.
 
-| Page | Address | State |
+| Page | Address | What an admin can do |
 | --- | --- | --- |
-| Login | `/login` | Ready |
-| Login code, or a recovery code | `/login/code` | Ready |
-| First setup of the code, then the recovery codes | `/login/set-up` | Ready |
-| Change password | `/change-password` | Ready |
-| Dashboard | `/` | Ready |
-| Customers, Campaigns, Approvals, Templates, Automatic replies, Follow-ups, Staff, Alerts, WhatsApp settings | In the menu | The page says that it is not built yet |
+| Login, login code, change password | `/login`, `/login/code`, `/login/set-up`, `/change-password` | See [Login](#login) |
+| Dashboard | `/` | Totals, and what needs attention |
+| Customers | `/customers` | Search, filter, add, download as CSV |
+| One customer | `/customers/:id` | Change name and tags, save consent or a STOP, undo a STOP, erase |
+| Upload | `/customers/upload` | Excel or CSV, totals, download the rejected rows |
+| Campaigns | `/campaigns` | Search and filter all campaigns |
+| New campaign, one campaign | `/campaigns/new`, `/campaigns/:id` | Write, test, confirm, plan, pause, go on, cancel |
+| Report | `/campaigns/:id/report` | Results, problems, cost, CSV |
+| Approvals | `/approvals` | Approve, or say no and cancel |
+| Templates | `/templates` | See them, copy them from Meta |
+| Automatic replies | `/auto-replies` | Add, change, switch on or off |
+| Follow-ups | `/follow-ups` | Read the chat, close with a note |
+| Staff | `/staff` | Create accounts, new password, reset OTP, disable |
+| Activity | `/staff/:id` | What one person did |
+| Alerts | `/alerts` | Open the place of the problem, mark as solved |
+| WhatsApp settings | `/settings` | Connection, start again after an emergency stop |
 
 To start it, see [local setup](../guides/local-setup.md#start-the-admin-portal).
 
@@ -55,6 +65,21 @@ The backend accepts changes only from `ADMIN_PORTAL_ORIGIN`, which is `http://lo
 
 The numbers come from `GET /dashboard` and are loaded again every minute. The numbers in the menu come from there too. "Not asked yet" is all customers, without those who agreed and those who said STOP.
 
+## How the pages work
+
+- **Filters and page numbers are in the address.** Back, reload and a copied link show the same list.
+- **After every change, the page loads its data again**, so no number is old.
+- **Everything that cannot be undone asks first**: sending, cancelling, erasing, disabling.
+- **Times are always Indian times**, also on a computer with another time zone.
+- **A page is loaded when it is opened for the first time**, so the login stays fast.
+
+### Sending a campaign
+
+1. Choose a name, a template, what fills its gaps, and the customers. The message is shown while you write.
+2. "Save and check" saves the draft. The backend counts who can get it, and the cost.
+3. "Send a test message" sends it to your own number, which must be saved as a customer who agreed.
+4. "Confirm and send" asks once more, and lets you choose now or a later time. It works only while nothing is unsaved, so you confirm exactly what you saw.
+
 ## Tests
 
-`npm test` runs them. The tests of `client.ts` cover errors, the CSRF token and the refresh. `portal.test.tsx` opens the whole portal with a pretend backend and uses it like a person.
+`npm test` runs them. The tests of `client.ts` cover errors, the CSRF token and the refresh. `login.test.tsx` and `pages.test.tsx` open the whole portal with a pretend backend and use it like a person. Its answers are in `testing.tsx`.

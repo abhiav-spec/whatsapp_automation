@@ -29,9 +29,9 @@ export function ChangePasswordForm({ currentLabel, onDone }: Props) {
   return (
     <form noValidate onSubmit={handleSubmit((input) => change.mutate(input))} className="flex flex-col gap-5">
       {change.error && <ErrorMessage>{errorText(change.error)}</ErrorMessage>}
-      <Input label={currentLabel} type="password" autoComplete="current-password" autoFocus error={errors.current?.message} {...register("current")} />
-      <Input label="New password" type="password" autoComplete="new-password" hint="At least 12 characters. A short sentence is easy to remember." error={errors.next?.message} {...register("next")} />
-      <Input label="New password again" type="password" autoComplete="new-password" error={errors.again?.message} {...register("again")} />
+      <Input className="min-h-12 text-base" label={currentLabel} type="password" autoComplete="current-password" autoFocus error={errors.current?.message} {...register("current")} />
+      <Input className="min-h-12 text-base" label="New password" type="password" autoComplete="new-password" hint="At least 12 characters. A short sentence is easy to remember." error={errors.next?.message} {...register("next")} />
+      <Input className="min-h-12 text-base" label="New password again" type="password" autoComplete="new-password" error={errors.again?.message} {...register("again")} />
       <Button type="submit" look="main" busy={change.isPending} className="min-h-12 text-base">
         Save password
       </Button>

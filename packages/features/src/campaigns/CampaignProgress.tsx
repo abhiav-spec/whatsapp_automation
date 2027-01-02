@@ -1,2 +1,0 @@
-// Campaignprogress.
-export {};

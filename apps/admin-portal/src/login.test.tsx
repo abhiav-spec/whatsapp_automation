@@ -1,61 +1,10 @@
-// The whole portal with a pretend backend.
-import type { Schemas, Session } from "@whatsapp/api-client";
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { createMemoryRouter } from "react-router";
-import { beforeEach, expect, it, vi } from "vitest";
-import { Providers } from "./app/providers";
-import { routes } from "./app/router";
+// The login and the dashboard, used like a person with a pretend backend.
+import { screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
+import { expect, it } from "vitest";
+import { NOT_LOGGED_IN, backend, count, dashboard, error, heading, none, open, sent, session } from "./testing";
 
-type Answer = { status?: number; body?: unknown };
-const session: Session = {
-  user: { id: "1", name: "Asha Admin", email: "asha@example.com", role: "admin" },
-  must_change_password: false,
-  csrf_token: "csrf",
-  access_token_seconds: 900,
-};
-const none = { customers: 0, waiting: 0, sent: 0, delivered: 0, read: 0, failed: 0, skipped: 0, unknown: 0 };
-const dashboard: Schemas["DashboardDto"] = {
-  since: "2027-01-01T00:00:00Z",
-  messages: { ...none, customers: 1300, sent: 1200, delivered: 900, read: 300, failed: 98, unknown: 2 },
-  campaigns: { pending_approval: 1, draft: 2 },
-  recent_campaigns: [
-    { id: "c1", name: "New year offer", status: "sending", created_by_name: "Ravi", created_at: "2027-01-01T00:00:00Z", totals: { ...none, customers: 420 } },
-  ],
-  customers: { total: 1248, with_consent: 986, opted_out: 74 },
-  open_follow_ups: 3,
-  sending_paused: false,
-  open_alerts: 0,
-};
-const error = (status: number, code: string, message: string): Answer => ({ status, body: { error: { code, message } } });
-const NOT_LOGGED_IN = error(401, "not_logged_in", "Please log in.");
-
-let backend: Record<string, Answer | (() => Answer)>;
-let sent: { call: string; body: unknown }[];
-const count = (call: string) => sent.filter((one) => one.call === call).length;
-
-beforeEach(() => {
-  sent = [];
-  backend = { "GET /auth/me": NOT_LOGGED_IN, "POST /auth/refresh": NOT_LOGGED_IN, "GET /dashboard?days=30": { body: dashboard } };
-  vi.stubGlobal("scrollTo", () => {});
-  vi.stubGlobal("fetch", async (path: string, { method, body }: RequestInit) => {
-    const call = `${method} ${path.replace("/api/v1", "")}`;
-    sent.push({ call, body: body && JSON.parse(body as string) });
-    const found = backend[call];
-    if (!found) throw new Error(`The test has no answer for ${call}`);
-    const { status = 200, body: answer } = typeof found === "function" ? found() : found;
-    return new Response(answer === undefined ? null : JSON.stringify(answer), { status });
-  });
-});
-
-function open(path = "/") {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<Providers router={router} />);
-  return { user: userEvent.setup(), at: () => router.state.location.pathname };
-}
-const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
-
-async function logIn(user: ReturnType<typeof userEvent.setup>) {
+async function logIn(user: UserEvent) {
   await user.type(await screen.findByLabelText("Email"), " asha@example.com ");
   await user.type(screen.getByLabelText("Password"), "a long password");
   await user.click(screen.getByRole("button", { name: "Continue" }));
@@ -64,6 +13,7 @@ async function logIn(user: ReturnType<typeof userEvent.setup>) {
 it("asks for a login, then the code, and opens the page that was wanted", async () => {
   backend["POST /auth/login"] = { body: { next: "enter_otp", session: null } };
   backend["POST /auth/otp/verify"] = { body: session };
+  backend["GET /users?page_size=100&page=1"] = { body: { items: [], total: 0, page: 1, page_size: 100 } };
   const { user, at } = open("/staff");
   await heading("Admin login");
   expect(at()).toBe("/login");
@@ -136,7 +86,7 @@ it("accepts a recovery code when the phone is lost", async () => {
 it("lets nobody pass with a temporary password", async () => {
   backend["GET /auth/me"] = { body: { ...session, must_change_password: true } };
   backend["POST /auth/change-password"] = { status: 204 };
-  const { user, at } = open("/customers");
+  const { user, at } = open("/customers?search=asha");
   await heading("Set a new password");
   expect(count("GET /dashboard?days=30")).toBe(0);
   await user.type(screen.getByLabelText("Temporary password"), "temporary");

@@ -1,6 +1,6 @@
 import { errorText, type Schemas } from "@whatsapp/api-client";
-import { CampaignStatusBadge, ReportTotals, useDashboard } from "@whatsapp/features";
-import { Card, EmptyState, ErrorMessage, Loading, PageHeader, Select, Table, buttonLook, type Column } from "@whatsapp/ui";
+import { CampaignStatusBadge, ReportTotals, TextLink, useDashboard } from "@whatsapp/features";
+import { Card, EmptyState, ErrorMessage, Loading, Numbers, PageHeader, Select, Table, buttonLook, showNumber, type Column } from "@whatsapp/ui";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -10,17 +10,15 @@ const PERIODS = [
   [30, "Last 30 days"],
   [90, "Last 90 days"],
 ] as const;
-const number = new Intl.NumberFormat("en-IN");
-const linkLook = "font-semibold text-brand hover:text-brand-dark";
 
 type Recent = Schemas["RecentCampaignDto"];
 const COLUMNS: Column<Recent>[] = [
-  { title: "Campaign", cell: (row) => row.name },
+  { title: "Campaign", cell: (row) => <TextLink to={`/campaigns/${row.id}`}>{row.name}</TextLink> },
   { title: "Status", cell: (row) => <CampaignStatusBadge status={row.status} /> },
   { title: "Created by", cell: (row) => row.created_by_name },
-  { title: "Customers", cell: (row) => number.format(row.totals.customers), isNumber: true },
-  { title: "Delivered", cell: (row) => number.format(row.totals.delivered), isNumber: true },
-  { title: "Read", cell: (row) => number.format(row.totals.read), isNumber: true },
+  { title: "Customers", cell: (row) => showNumber(row.totals.customers), isNumber: true },
+  { title: "Delivered", cell: (row) => showNumber(row.totals.delivered), isNumber: true },
+  { title: "Read", cell: (row) => showNumber(row.totals.read), isNumber: true },
 ];
 
 export function DashboardPage() {
@@ -30,17 +28,17 @@ export function DashboardPage() {
     <>
       <PageHeader title="Dashboard" text="All campaigns of all staff.">
         <Select label="Period" options={PERIODS} value={days} onChange={(e) => setDays(Number(e.target.value))} />
-        <Link to="/campaigns" className={buttonLook("main")}>
-          Campaigns
+        <Link to="/campaigns/new" className={buttonLook("main")}>
+          New campaign
         </Link>
       </PageHeader>
       {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
-      {data ? <Numbers data={data} /> : !error && <Loading />}
+      {data ? <Overview data={data} /> : !error && <Loading />}
     </>
   );
 }
 
-function Numbers({ data }: { data: Schemas["DashboardDto"] }) {
+function Overview({ data }: { data: Schemas["DashboardDto"] }) {
   const { customers } = data;
   const groups = [
     ["All customers", customers.total],
@@ -62,17 +60,10 @@ function Numbers({ data }: { data: Schemas["DashboardDto"] }) {
         </Card>
         <NeedsAttention data={data} />
       </div>
-      <Card title="Customers" action={<Link to="/customers" className={linkLook}>See all</Link>}>
-        <dl className="grid grid-cols-2 gap-5 sm:grid-cols-4">
-          {groups.map(([name, count]) => (
-            <div key={name} className="flex flex-col-reverse gap-0.5">
-              <dt className="text-quiet">{name}</dt>
-              <dd className="text-[26px] leading-tight font-semibold tabular-nums">{number.format(count)}</dd>
-            </div>
-          ))}
-        </dl>
+      <Card title="Customers" action={<TextLink to="/customers">See all</TextLink>}>
+        <Numbers rows={groups.map(([name, count]) => [name, showNumber(count)])} />
       </Card>
-      <Card title="Newest campaigns" action={<Link to="/campaigns" className={linkLook}>See all</Link>}>
+      <Card title="Newest campaigns" action={<TextLink to="/campaigns">See all</TextLink>}>
         {data.recent_campaigns.length ? (
           <Table label="Newest campaigns" columns={COLUMNS} rows={data.recent_campaigns} rowKey={(row) => row.id} />
         ) : (

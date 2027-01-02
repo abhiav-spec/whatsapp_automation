@@ -6,6 +6,8 @@ export type Session = Schemas["SessionDto"];
 export type Portal = "admin" | "staff";
 
 type ErrorBody = { code: string; message: string; fields?: Record<string, string> };
+/** One page of a list. */
+export type Page<T> = { items: T[]; total: number; page: number; page_size: number };
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
 
 export class ApiError extends Error {
@@ -43,12 +45,13 @@ export function keepSession(session: Session): Session {
 async function send(method: Method, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = { "X-Portal": portal };
   if (method !== "GET") headers["X-CSRF-Token"] = csrfToken;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isFile = body instanceof FormData; // the browser writes its content type itself
+  if (body !== undefined && !isFile) headers["Content-Type"] = "application/json";
   try {
     return await fetch(ADDRESS + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: isFile ? body : JSON.stringify(body),
       credentials: "same-origin",
     });
   } catch {
@@ -81,22 +84,63 @@ function refresh(): Promise<boolean> {
 // Before the login is complete there is nothing to refresh.
 const isLoginStep = (path: string) => /^\/auth\/(login|otp|refresh|logout)/.test(path);
 
-async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
+async function request(method: Method, path: string, body?: unknown): Promise<Response> {
   let answer = await send(method, path, body);
   if (answer.status === 401 && !isLoginStep(path)) {
     if (await refresh()) answer = await send(method, path, body);
     if (answer.status === 401) onLoggedOut();
   }
   if (!answer.ok) throw await readError(answer);
+  return answer;
+}
+
+async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const answer = await request(method, path, body);
   return (answer.status === 204 ? undefined : await answer.json()) as T;
+}
+
+/** Every page of a list, for a menu with all choices. */
+async function all<T>(path: string): Promise<T[]> {
+  const items: T[] = [];
+  for (let page = 1; ; page++) {
+    const sign = path.includes("?") ? "&" : "?";
+    const next = await call<Page<T>>("GET", `${path}${sign}page_size=100&page=${page}`);
+    items.push(...next.items);
+    if (!next.items.length || items.length >= next.total) return items;
+  }
+}
+
+/** Saves a file. A plain link cannot do it, because it would not say which portal asks. */
+async function download(path: string, name: string): Promise<void> {
+  saveFile(await (await request("GET", path)).blob(), name);
+}
+
+export function saveFile(content: Blob, name: string): void {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(content);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+/** The filters that are set, as the end of an address. */
+export function query(filters: Record<string, string | number | undefined>): string {
+  const set = Object.entries(filters).filter(([, value]) => value !== undefined && value !== "");
+  return set.length ? `?${new URLSearchParams(set.map(([name, value]) => [name, String(value)]))}` : "";
 }
 
 export const api = {
   get: <T>(path: string) => call<T>("GET", path),
+  all,
+  download,
   post: <T = void>(path: string, body?: unknown) => call<T>("POST", path, body),
   patch: <T>(path: string, body: unknown) => call<T>("PATCH", path, body),
   delete: (path: string) => call<void>("DELETE", path),
 };
 
-/** A text that can be shown to the user for any error. */
-export const errorText = (error: unknown): string => (error instanceof ApiError ? error.message : BROKEN);
+/** A text that can be shown to the user for any error, with what is wrong in each field. */
+export function errorText(error: unknown): string {
+  if (!(error instanceof ApiError)) return BROKEN;
+  const details = Object.values(error.fields).map((text) => text.replace(/^Value error, /, ""));
+  return [error.message, ...new Set(details)].join(" ");
+}

@@ -1,2 +1,0 @@
-// Rejectedrows.
-export {};
